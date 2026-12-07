@@ -30,6 +30,16 @@ test("no-argument tools advertise a bare object", () => {
     assert.deepEqual(clientSafeInputSchema({}), { type: "object" });
 });
 
+test("a token with no matching scopes lists zero tools instead of erroring", async () => {
+    const server = createApplyAssistsMcpServer({ client: new ApiClient({ baseUrl: "http://localhost" }), scopes: ["applications:read"] });
+    const [a, b] = InMemoryTransport.createLinkedPair();
+    await server.connect(a);
+    const client = new Client({ name: "t", version: "0" });
+    await client.connect(b);
+    assert.deepEqual((await client.listTools()).tools, []);
+    await client.close();
+});
+
 test("a field named like a keyword is not flagged", () => {
     assert.deepEqual(findForbiddenKeywords(clientSafeInputSchema({ default: z.string(), format: z.string() })), []);
 });

@@ -13,18 +13,35 @@ export type ApiClientOptions = {
     token?: string;
     /** Where the web app lives, for deep links in tool results (defaults to baseUrl). */
     appUrl?: string;
+    /** Extra headers on every request (the hosted mount forwards the caller's IP and protocol). */
+    headers?: Record<string, string>;
 };
+
+export type AiJob = {
+    jobType?: string;
+    status: "PENDING" | "RUNNING" | "SUCCESS" | "ERROR";
+    step?: string | null;
+    result?: unknown;
+    error?: string | null;
+};
+
+export type JobOutcome =
+    | { status: "SUCCESS"; result: unknown }
+    | { status: "ERROR"; error: string }
+    | { status: "PENDING" | "RUNNING"; jobId: string; step: string | null; next: string };
 
 /** Talks to the ApplyAssists HTTP API (/api/v1). The only thing tools depend on, so the package never touches the database. */
 export class ApiClient {
     readonly baseUrl: string;
     readonly appUrl: string;
     private readonly token?: string;
+    private readonly extraHeaders: Record<string, string>;
 
     constructor(opts: ApiClientOptions) {
         this.baseUrl = opts.baseUrl.replace(/\/$/, "");
         this.appUrl = (opts.appUrl ?? opts.baseUrl).replace(/\/$/, "");
         this.token = opts.token;
+        this.extraHeaders = opts.headers ?? {};
     }
 
     async request<T = unknown>(method: string, path: string, body?: unknown): Promise<T> {
@@ -36,6 +53,7 @@ export class ApiClient {
             res = await fetch(`${this.baseUrl}/api/v1${path}`, {
                 method,
                 headers: {
+                    ...this.extraHeaders,
                     Authorization: `Bearer ${this.token}`,
                     "X-ApplyAssists-Client": `mcp/${VERSION}`,
                     ...(body === undefined ? {} : { "Content-Type": "application/json" }),
@@ -57,6 +75,28 @@ export class ApiClient {
             throw new ApiError(res.status, `${message} (HTTP ${res.status})`);
         }
         return data as T;
+    }
+
+    /**
+     * Polls an AI job until it finishes or `timeoutMs` passes. Long jobs come back as still running,
+     * with a hint to call get_job_status, so a tool call never outlives the client's timeout.
+     */
+    async waitForJob(jobId: string, { timeoutMs = 20_000, intervalMs = 2_000 } = {}): Promise<JobOutcome> {
+        const deadline = Date.now() + timeoutMs;
+        for (;;) {
+            const job = await this.request<AiJob>("GET", `/users/ai-jobs/${encodeURIComponent(jobId)}`);
+            if (job.status === "SUCCESS") return { status: "SUCCESS", result: job.result };
+            if (job.status === "ERROR") return { status: "ERROR", error: job.error || "The AI task failed." };
+            if (Date.now() + intervalMs > deadline) {
+                return {
+                    status: job.status,
+                    jobId,
+                    step: job.step ?? null,
+                    next: `Still working. Call get_job_status with jobId "${jobId}" in a few seconds.`,
+                };
+            }
+            await new Promise((r) => setTimeout(r, intervalMs));
+        }
     }
 
     link(path: string) {

@@ -2,6 +2,7 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { ListToolsRequestSchema } from "@modelcontextprotocol/sdk/types.js";
 import { clientSafeInputSchema } from "./schema.js";
 import { ApiClient, ApiError } from "./client.js";
+import { getJobStatus } from "./tools/jobs.js";
 import { getMe } from "./tools/profile.js";
 import type { Scope, ToolDef } from "./tools/types.js";
 import { VERSION } from "./version.js";
@@ -9,7 +10,7 @@ import { VERSION } from "./version.js";
 export { ApiClient, ApiError } from "./client.js";
 export type { Scope, ToolDef } from "./tools/types.js";
 
-export const ALL_TOOLS: ToolDef[] = [getMe];
+export const ALL_TOOLS: ToolDef[] = [getMe, getJobStatus];
 
 const annotationsFor = (tool: ToolDef) => ({ readOnlyHint: tool.readOnly ?? false, destructiveHint: tool.destructive ?? false, openWorldHint: false });
 
@@ -49,16 +50,16 @@ export function createApplyAssistsMcpServer({ client, scopes, extraTools = [] }:
 
     // Replace the SDK's tools/list so clients see schemas without $schema/const/additionalProperties/null-unions,
     // which Gemini (Antigravity, Gemini CLI) rejects for the whole tool list. Calls are still validated with zod.
-    if (tools.length) {
-        server.server.setRequestHandler(ListToolsRequestSchema, () => ({
-            tools: tools.map((tool) => ({
-                name: tool.name,
-                title: tool.title,
-                description: tool.description,
-                inputSchema: clientSafeInputSchema(tool.inputSchema) as { type: "object" },
-                annotations: annotationsFor(tool),
-            })),
-        }));
-    }
+    // A token whose scopes match no tool still gets an (empty) tool list rather than "method not found".
+    if (!tools.length) server.server.registerCapabilities({ tools: {} });
+    server.server.setRequestHandler(ListToolsRequestSchema, () => ({
+        tools: tools.map((tool) => ({
+            name: tool.name,
+            title: tool.title,
+            description: tool.description,
+            inputSchema: clientSafeInputSchema(tool.inputSchema) as { type: "object" },
+            annotations: annotationsFor(tool),
+        })),
+    }));
     return server;
 }
