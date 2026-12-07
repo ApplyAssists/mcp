@@ -1,4 +1,6 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { ListToolsRequestSchema } from "@modelcontextprotocol/sdk/types.js";
+import { clientSafeInputSchema } from "./schema.js";
 import { ApiClient, ApiError } from "./client.js";
 import { getMe } from "./tools/profile.js";
 import type { Scope, ToolDef } from "./tools/types.js";
@@ -8,6 +10,8 @@ export { ApiClient, ApiError } from "./client.js";
 export type { Scope, ToolDef } from "./tools/types.js";
 
 export const ALL_TOOLS: ToolDef[] = [getMe];
+
+const annotationsFor = (tool: ToolDef) => ({ readOnlyHint: tool.readOnly ?? false, destructiveHint: tool.destructive ?? false, openWorldHint: false });
 
 export type CreateServerOptions = {
     client: ApiClient;
@@ -20,15 +24,15 @@ export type CreateServerOptions = {
 export function createApplyAssistsMcpServer({ client, scopes, extraTools = [] }: CreateServerOptions): McpServer {
     const server = new McpServer({ name: "applyassists", title: "ApplyAssists", version: VERSION });
 
-    for (const tool of [...ALL_TOOLS, ...extraTools]) {
-        if (scopes && !scopes.includes(tool.scope as Scope)) continue;
+    const tools = [...ALL_TOOLS, ...extraTools].filter((tool) => !scopes || scopes.includes(tool.scope as Scope));
+    for (const tool of tools) {
         server.registerTool(
             tool.name,
             {
                 title: tool.title,
                 description: tool.description,
                 inputSchema: tool.inputSchema,
-                annotations: { readOnlyHint: tool.readOnly ?? false, destructiveHint: tool.destructive ?? false, openWorldHint: false },
+                annotations: annotationsFor(tool),
             },
             async (input: unknown) => {
                 try {
@@ -41,6 +45,20 @@ export function createApplyAssistsMcpServer({ client, scopes, extraTools = [] }:
                 }
             }
         );
+    }
+
+    // Replace the SDK's tools/list so clients see schemas without $schema/const/additionalProperties/null-unions,
+    // which Gemini (Antigravity, Gemini CLI) rejects for the whole tool list. Calls are still validated with zod.
+    if (tools.length) {
+        server.server.setRequestHandler(ListToolsRequestSchema, () => ({
+            tools: tools.map((tool) => ({
+                name: tool.name,
+                title: tool.title,
+                description: tool.description,
+                inputSchema: clientSafeInputSchema(tool.inputSchema) as { type: "object" },
+                annotations: annotationsFor(tool),
+            })),
+        }));
     }
     return server;
 }
