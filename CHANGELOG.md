@@ -1,0 +1,11 @@
+# Changelog
+
+The package follows [Semantic Versioning](https://semver.org). A new major version means a tool was removed or renamed, or a tool's input changed in a way that breaks existing calls. Adding a tool, or an optional input, is a minor version.
+
+## 0.1.0
+
+First release.
+
+- Runs locally over stdio (`npx @applyassists/mcp`) with a personal access token. The same package also powers the hosted server at `https://app.applyassists.com/mcp`.
+- 23 tools for the resume profile, job applications, match rates, tailored CVs, cover letters, job recommendations and long-running AI tasks.
+- Works with Claude, ChatGPT, Cursor and Google Antigravity. Tool schemas leave out the JSON Schema keywords that Gemini models reject.

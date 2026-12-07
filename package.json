@@ -2,6 +2,8 @@
   "name": "@applyassists/mcp",
   "version": "0.1.0",
   "description": "MCP server for ApplyAssists: work with your resume profile, job applications, tailored CVs and cover letters from Claude, ChatGPT, Cursor and other MCP clients.",
+  "license": "MIT",
+  "homepage": "https://app.applyassists.com",
   "type": "module",
   "bin": {
     "applyassists-mcp": "dist/stdio.js"
@@ -18,7 +20,9 @@
   },
   "files": [
     "dist",
-    "README.md"
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE"
   ],
   "engines": {
     "node": ">=20"
@@ -39,5 +43,8 @@
     "cv",
     "job-applications",
     "cover-letter"
-  ]
+  ],
+  "publishConfig": {
+    "access": "public"
+  }
 }

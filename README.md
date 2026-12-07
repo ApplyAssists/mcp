@@ -125,3 +125,7 @@ A tool only shows up when your token has every scope it needs. Tools that change
 | `get_job_status` | Checks on a long-running AI task. |
 
 Some things stay in the web app: exporting to PDF or DOCX, arranging the CV visually, the guided optimization and account settings.
+
+## License
+
+MIT
