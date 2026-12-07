@@ -3,6 +3,7 @@ import { ListToolsRequestSchema } from "@modelcontextprotocol/sdk/types.js";
 import { clientSafeInputSchema } from "./schema.js";
 import { ApiClient, ApiError } from "./client.js";
 import * as applications from "./tools/applications.js";
+import * as guided from "./tools/guided.js";
 import { getJobStatus } from "./tools/jobs.js";
 import * as profile from "./tools/profile.js";
 import type { Scope, ToolDef } from "./tools/types.js";
@@ -34,6 +35,13 @@ export const ALL_TOOLS: ToolDef[] = [
     applications.saveTailoredCv,
     applications.generateCoverLetter,
     applications.saveCoverLetter,
+    guided.guidedStatus,
+    guided.guidedStart,
+    guided.guidedContinue,
+    guided.guidedAnswer,
+    guided.guidedBack,
+    guided.guidedReviewAnswer,
+    guided.guidedFinish,
     getJobStatus,
 ];
 

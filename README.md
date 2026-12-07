@@ -112,6 +112,18 @@ A tool only shows up when your token has every scope it needs. Tools that change
 | `recommend_jobs`, `check_job_fit` | Suggests job titles that fit the profile, or rates the fit for a given title. |
 | `rephrase` | Rewrites a piece of text in a tone you pick. Nothing is saved. |
 
+**Guided optimization**
+
+This is the same step-by-step flow as the web app, with saved progress. You can start it in chat and finish it in the app, or the other way round.
+
+| Tool | What it does |
+|---|---|
+| `guided_start`, `guided_status` | Starts or resumes the flow, or shows where it stands and what to do next. |
+| `guided_continue` | Runs the steps that need no input: AI-optimizing each section, checking the wording, summarizing what improved. |
+| `guided_answer`, `guided_back` | Answers the next question (missing dates, locations, numbers), skips it, or undoes the last answer. |
+| `guided_review_answer` | Records your decision on a claim, a mismatch or a date. |
+| `guided_finish` | Ends the flow and marks the profile as optimized. |
+
 **Job applications**
 
 | Tool | What it does |
@@ -124,7 +136,7 @@ A tool only shows up when your token has every scope it needs. Tools that change
 | `generate_cover_letter`, `save_cover_letter` | Writes the cover letter, or saves your edits to it. |
 | `get_job_status` | Checks on a long-running AI task. |
 
-Some things stay in the web app: exporting to PDF or DOCX, arranging the CV visually, the guided optimization and account settings.
+Some things stay in the web app: exporting to PDF or DOCX, arranging the CV visually and account settings.
 
 ## License
 

@@ -7,5 +7,5 @@ The package follows [Semantic Versioning](https://semver.org). A new major versi
 First release.
 
 - Runs locally over stdio (`npx @applyassists/mcp`) with a personal access token. The same package also powers the hosted server at `https://app.applyassists.com/mcp`.
-- 23 tools for the resume profile, job applications, match rates, tailored CVs, cover letters, job recommendations and long-running AI tasks.
+- 30 tools for the resume profile, job applications, match rates, tailored CVs, cover letters, job recommendations, long-running AI tasks and the guided optimization. The guided optimization is the same flow as in the web app, with saved progress, so it can move between chat and the app.
 - Works with Claude, ChatGPT, Cursor and Google Antigravity. Tool schemas leave out the JSON Schema keywords that Gemini models reject.
