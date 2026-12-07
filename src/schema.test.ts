@@ -6,6 +6,17 @@ import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { clientSafeInputSchema, findForbiddenKeywords } from "./schema.js";
 import { ALL_TOOLS, ApiClient, createApplyAssistsMcpServer } from "./server.js";
 
+async function listedTools(scopes: string[]) {
+    const server = createApplyAssistsMcpServer({ client: new ApiClient({ baseUrl: "http://localhost" }), scopes });
+    const [a, b] = InMemoryTransport.createLinkedPair();
+    await server.connect(a);
+    const client = new Client({ name: "t", version: "0" });
+    await client.connect(b);
+    const names = (await client.listTools()).tools.map((t) => t.name);
+    await client.close();
+    return names;
+}
+
 test("simplifies constructs Gemini rejects", () => {
     const schema = clientSafeInputSchema({
         id: z.string().describe("Application id"),
@@ -31,13 +42,16 @@ test("no-argument tools advertise a bare object", () => {
 });
 
 test("a token with no matching scopes lists zero tools instead of erroring", async () => {
-    const server = createApplyAssistsMcpServer({ client: new ApiClient({ baseUrl: "http://localhost" }), scopes: ["applications:read"] });
-    const [a, b] = InMemoryTransport.createLinkedPair();
-    await server.connect(a);
-    const client = new Client({ name: "t", version: "0" });
-    await client.connect(b);
-    assert.deepEqual((await client.listTools()).tools, []);
-    await client.close();
+    assert.deepEqual(await listedTools([]), []);
+});
+
+test("tools are listed only when the token has every scope they need", async () => {
+    assert.deepEqual(await listedTools(["applications:read"]), ["list_applications", "get_application"]);
+    const readOnly = await listedTools(["profile:read", "applications:read"]);
+    assert.ok(readOnly.includes("get_profile") && readOnly.includes("get_job_status"));
+    assert.ok(!readOnly.some((n) => ["create_application", "generate_tailored_cv", "update_profile_header"].includes(n)));
+    assert.ok(!(await listedTools(["profile:write"])).includes("update_profile_header"), "header update reads the profile first");
+    assert.equal((await listedTools(["profile:read", "profile:write", "applications:read", "applications:write", "ai:run"])).length, ALL_TOOLS.length);
 });
 
 test("a field named like a keyword is not flagged", () => {

@@ -2,8 +2,6 @@
 
 An MCP server for [ApplyAssists](https://app.applyassists.com). Connect Claude, ChatGPT, Cursor or another MCP client to your ApplyAssists account, then work with your resume profile, job applications, tailored CVs and cover letters from chat.
 
-> Early version. It has one tool so far, `get_me`. More are added in upcoming releases.
-
 ## Hosted (Claude.ai, ChatGPT)
 
 Add a custom connector with this URL:
@@ -98,6 +96,32 @@ Antigravity runs on Gemini models, which reject some JSON Schema keywords in too
 
 ## Tools
 
-| Tool | Scope | What it does |
-|---|---|---|
-| `get_me` | `profile:read` | Shows the signed-in account and whether it has a resume profile yet. |
+A tool only shows up when your token has every scope it needs. Tools that change data return an `appUrl`, so you can check the result in the web app.
+
+**Profile**
+
+| Tool | What it does |
+|---|---|
+| `get_me` | Shows the signed-in account and whether it has a profile yet. |
+| `get_profile` | Reads the master resume: header, about, skills, experience, education and other sections. |
+| `update_profile_header` | Changes name, headline, contacts and links. Fields you leave out stay as they are. |
+| `update_about_skills` | Changes the About, Skills and/or Languages text. |
+| `import_profile_from_cv_text` | Builds the profile from the text of an existing CV. With `overwrite` it replaces the current profile. |
+| `optimize_section_preview` / `commit_section` | Gets an AI rewrite of one section, then saves the version you approve. |
+| `set_cv_template` | Picks the CV layout and content preset. |
+| `recommend_jobs`, `check_job_fit` | Suggests job titles that fit the profile, or rates the fit for a given title. |
+| `rephrase` | Rewrites a piece of text in a tone you pick. Nothing is saved. |
+
+**Job applications**
+
+| Tool | What it does |
+|---|---|
+| `list_applications`, `get_application` | Lists applications, or reads one, including jobs saved with the browser extension. |
+| `create_application`, `update_application` | Adds or edits a job, including its status (for example `APPLIED`). |
+| `delete_application` | Deletes an application. Needs `confirm: true`. |
+| `get_match_rate`, `explain_match_rate` | Scores how well the profile fits the job and explains the gaps. |
+| `generate_tailored_cv`, `save_tailored_cv` | Tailors the CV to the job, or saves your edits to it. |
+| `generate_cover_letter`, `save_cover_letter` | Writes the cover letter, or saves your edits to it. |
+| `get_job_status` | Checks on a long-running AI task. |
+
+Some things stay in the web app: exporting to PDF or DOCX, arranging the CV visually, the guided optimization and account settings.

@@ -2,15 +2,40 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { ListToolsRequestSchema } from "@modelcontextprotocol/sdk/types.js";
 import { clientSafeInputSchema } from "./schema.js";
 import { ApiClient, ApiError } from "./client.js";
+import * as applications from "./tools/applications.js";
 import { getJobStatus } from "./tools/jobs.js";
-import { getMe } from "./tools/profile.js";
+import * as profile from "./tools/profile.js";
 import type { Scope, ToolDef } from "./tools/types.js";
 import { VERSION } from "./version.js";
 
 export { ApiClient, ApiError } from "./client.js";
 export type { Scope, ToolDef } from "./tools/types.js";
 
-export const ALL_TOOLS: ToolDef[] = [getMe, getJobStatus];
+export const ALL_TOOLS: ToolDef[] = [
+    profile.getMe,
+    profile.getProfile,
+    profile.updateProfileHeader,
+    profile.updateAboutSkills,
+    profile.importProfileFromCvText,
+    profile.setCvTemplate,
+    profile.optimizeSectionPreview,
+    profile.commitSection,
+    profile.recommendJobs,
+    profile.checkJobFit,
+    profile.rephrase,
+    applications.listApplications,
+    applications.getApplication,
+    applications.createApplication,
+    applications.updateApplication,
+    applications.deleteApplication,
+    applications.getMatchRate,
+    applications.explainMatchRate,
+    applications.generateTailoredCv,
+    applications.saveTailoredCv,
+    applications.generateCoverLetter,
+    applications.saveCoverLetter,
+    getJobStatus,
+];
 
 const annotationsFor = (tool: ToolDef) => ({ readOnlyHint: tool.readOnly ?? false, destructiveHint: tool.destructive ?? false, openWorldHint: false });
 
@@ -25,7 +50,7 @@ export type CreateServerOptions = {
 export function createApplyAssistsMcpServer({ client, scopes, extraTools = [] }: CreateServerOptions): McpServer {
     const server = new McpServer({ name: "applyassists", title: "ApplyAssists", version: VERSION });
 
-    const tools = [...ALL_TOOLS, ...extraTools].filter((tool) => !scopes || scopes.includes(tool.scope as Scope));
+    const tools = [...ALL_TOOLS, ...extraTools].filter((tool) => !scopes || tool.scopes.every((s: Scope) => scopes.includes(s)));
     for (const tool of tools) {
         server.registerTool(
             tool.name,

@@ -8,7 +8,8 @@ export type ToolDef<S extends ZodRawShape = ZodRawShape> = {
     name: string;
     title: string;
     description: string;
-    scope: Scope;
+    /** Every scope the tool's API calls need (reads it does before writing, job polling); listed only if the token has all. */
+    scopes: Scope[];
     inputSchema: S;
     readOnly?: boolean;
     destructive?: boolean;
