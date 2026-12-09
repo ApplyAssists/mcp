@@ -1,4 +1,5 @@
 import { test } from "node:test";
+import { exportCvToFile } from "./tools/export.js";
 import assert from "node:assert/strict";
 import { z } from "zod";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
@@ -58,14 +59,16 @@ test("a field named like a keyword is not flagged", () => {
     assert.deepEqual(findForbiddenKeywords(clientSafeInputSchema({ default: z.string(), format: z.string() })), []);
 });
 
-test("every advertised tool schema is Gemini-safe (Antigravity, Gemini CLI)", async () => {
-    const server = createApplyAssistsMcpServer({ client: new ApiClient({ baseUrl: "http://localhost" }) });
+test("every advertised tool schema is Gemini-safe (Antigravity, Gemini CLI), local tools included", async () => {
+    const server = createApplyAssistsMcpServer({ client: new ApiClient({ baseUrl: "http://localhost" }), extraTools: [exportCvToFile] });
     const [a, b] = InMemoryTransport.createLinkedPair();
     await server.connect(a);
     const client = new Client({ name: "t", version: "0" });
     await client.connect(b);
     const { tools } = await client.listTools();
+    // exportCvToFile replaces the hosted export_cv instead of adding a second tool with the same name.
     assert.equal(tools.length, ALL_TOOLS.length);
+    assert.ok(tools.find((t) => t.name === "export_cv")?.inputSchema.properties?.outPath);
     for (const tool of tools) {
         assert.match(tool.name, /^[a-zA-Z_][a-zA-Z0-9_]{0,63}$/, `${tool.name}: Gemini function name rules`);
         assert.deepEqual(findForbiddenKeywords(tool.inputSchema), [], `${tool.name} has unsafe schema keywords`);

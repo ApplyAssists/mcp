@@ -3,6 +3,7 @@ import { ListToolsRequestSchema } from "@modelcontextprotocol/sdk/types.js";
 import { clientSafeInputSchema } from "./schema.js";
 import { ApiClient, ApiError } from "./client.js";
 import * as applications from "./tools/applications.js";
+import { exportCv } from "./tools/export.js";
 import * as guided from "./tools/guided.js";
 import { getJobStatus } from "./tools/jobs.js";
 import * as profile from "./tools/profile.js";
@@ -42,6 +43,7 @@ export const ALL_TOOLS: ToolDef[] = [
     guided.guidedBack,
     guided.guidedReviewAnswer,
     guided.guidedFinish,
+    exportCv,
     getJobStatus,
 ];
 
@@ -51,14 +53,15 @@ export type CreateServerOptions = {
     client: ApiClient;
     /** Only register tools the token can use (hosted mode knows the scopes up front). Omit to register everything. */
     scopes?: string[];
-    /** Extra tools only one mode can run (e.g. local-file tools in stdio mode). */
+    /** Extra tools only one mode can run (e.g. local-file tools in stdio mode). One with the name of a built-in tool replaces it. */
     extraTools?: ToolDef[];
 };
 
 export function createApplyAssistsMcpServer({ client, scopes, extraTools = [] }: CreateServerOptions): McpServer {
     const server = new McpServer({ name: "applyassists", title: "ApplyAssists", version: VERSION });
 
-    const tools = [...ALL_TOOLS, ...extraTools].filter((tool) => !scopes || tool.scopes.every((s: Scope) => scopes.includes(s)));
+    const byName = new Map([...ALL_TOOLS, ...extraTools].map((tool) => [tool.name, tool]));
+    const tools = [...byName.values()].filter((tool) => !scopes || tool.scopes.every((s: Scope) => scopes.includes(s)));
     for (const tool of tools) {
         server.registerTool(
             tool.name,

@@ -136,7 +136,13 @@ This is the same step-by-step flow as the web app, with saved progress. You can 
 | `generate_cover_letter`, `save_cover_letter` | Writes the cover letter, or saves your edits to it. |
 | `get_job_status` | Checks on a long-running AI task. |
 
-Some things stay in the web app: exporting to PDF or DOCX, arranging the CV visually and account settings.
+**Export**
+
+| Tool | What it does |
+|---|---|
+| `export_cv` | Exports the profile CV, or an application's tailored CV, as a PDF in the template chosen in the app. Run locally (`npx`), it saves the file to `~/Downloads` (or `outPath`) using your installed Chrome or Edge. On the hosted server, or without either browser, it returns a 15-minute link that opens the CV with a Download PDF button. |
+
+Some things stay in the web app: DOCX export, arranging the CV visually and account settings.
 
 ## License
 
