@@ -88,6 +88,7 @@ The guided optimization. It also runs in the web app, and the progress is shared
    - There can be dozens of questions. Every round or two, say how many are left (`remainingQuestions`) and that they can stop and continue later, here or in the web app.
 4. **Review findings:** show each one with its options and let the user decide (`guided_review_answer`).
 5. At the end, share the improvements summary, call `guided_finish`, give the app link, and update `ApplyAssists.md`.
+6. **Check the dates.** In `get_profile`, look for experience, volunteer and education entries whose `duration` isn't "Mon YYYY - Mon YYYY" or "Mon YYYY - Present". For example, years only ("2020 - 2021, 6 months"), or nothing at all. The web app shows those without dates. Ask the user for the real months, one entry at a time, and save each with `set_dates`. If they're unsure, help them work it out (an old contract, a payslip, their LinkedIn); never guess.
 
 ## Step 4: A job
 

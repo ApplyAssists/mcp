@@ -166,6 +166,7 @@ A tool only shows up when your token has every scope it needs. Tools that change
 | `update_about_skills` | Changes the About, Skills and/or Languages text. |
 | `import_profile_from_cv_text` | Builds the profile from the text of an existing CV. With `overwrite` it replaces the current profile. |
 | `optimize_section_preview` / `commit_section` | Gets an AI rewrite of one section, then saves the version you approve. |
+| `set_dates` | Sets the start and end dates of one experience, volunteer or education entry. |
 | `set_cv_template` | Picks the CV layout and content preset. |
 | `recommend_jobs`, `check_job_fit` | Suggests job titles that fit the profile, or rates the fit for a given title. |
 | `rephrase` | Rewrites a piece of text in a tone you pick. Nothing is saved. |

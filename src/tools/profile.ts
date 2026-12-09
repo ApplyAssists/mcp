@@ -204,6 +204,26 @@ export const checkJobFit = defineTool({
 
 export const REPHRASE_TONES = ["simple", "casual", "professional", "confident", "formal", "friendly"] as const;
 
+export const setDates = defineTool({
+    name: "set_dates",
+    title: "Set an entry's dates",
+    description:
+        "Sets the start and end dates of one experience, volunteer experience or education entry (ids from get_profile). " +
+        'Use the user\'s real dates as "Mon YYYY - Mon YYYY" or "Mon YYYY - Present". Entries whose dates are only years ' +
+        '(e.g. "2020 - 2021, 6 months") show without dates in the web app until they get months.',
+    scopes: ["profile:write"],
+    inputSchema: {
+        section: z.enum(["experience", "volunteer", "education"]),
+        id: z.string().min(1).describe("The entry's id from get_profile"),
+        dates: z.string().min(1).describe('e.g. "Mar 2018 - Jun 2021" or "Jan 2020 - Present"'),
+    },
+    handler: async (client, { section, id, dates }) => {
+        const path = section === "volunteer" ? "volunteer-experience" : section;
+        const result = await client.request("PATCH", `/users/${path}/${encodeURIComponent(id)}/duration`, { duration: dates });
+        return { ...(result as object), appUrl: client.link("/") };
+    },
+});
+
 export const rephrase = defineTool({
     name: "rephrase",
     title: "Rephrase text",

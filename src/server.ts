@@ -24,6 +24,7 @@ export const ALL_TOOLS: ToolDef[] = [
     profile.setCvTemplate,
     profile.optimizeSectionPreview,
     profile.commitSection,
+    profile.setDates,
     profile.recommendJobs,
     profile.checkJobFit,
     profile.rephrase,
