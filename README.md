@@ -31,6 +31,24 @@ It keeps a small workspace in the folder (`ApplyAssists.md`, `cv/`, `jobs/`) so 
 
 On Claude Code versions before 2.1.275, use two steps: `/plugin marketplace add ApplyAssists/mcp`, then `/plugin install applyassists@applyassists`. Then sign in once with `npx -y @applyassists/mcp login` and start with `/applyassists:applyassists`.
 
+**Codex:** add this repository as a plugin marketplace, then install ApplyAssists from the plugin browser:
+
+```sh
+codex plugin marketplace add ApplyAssists/mcp
+```
+
+In Codex, type `/plugins` and install **ApplyAssists**, then start a new session.
+
+**Antigravity (CLI):**
+
+```sh
+agy plugin install https://github.com/ApplyAssists/mcp
+```
+
+The Antigravity app and IDE use the same installed plugins.
+
+With any plugin, sign in once with `npx -y @applyassists/mcp login`, then ask "Help me with my job search".
+
 **Any AI tool, Claude Code included:** in your project folder, run
 
 ```sh

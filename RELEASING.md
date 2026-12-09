@@ -11,7 +11,7 @@ This repository is also checked out as a git submodule at `packages/mcp` in the 
 
 ## Each release
 
-1. Update `version` in `package.json` and `VERSION` in `src/version.ts`. A test checks that the two match.
+1. Update the version everywhere it appears: `package.json`, `src/version.ts`, and every plugin file listed in [The plugins](#the-plugins-keep-them-in-sync) (each pins the version). `npm test` fails until they all match.
 2. Add a section to `CHANGELOG.md`.
 3. Check the build and the contents of the package:
    ```sh
@@ -23,6 +23,45 @@ This repository is also checked out as a git submodule at `packages/mcp` in the 
 4. Commit the changes, then publish.
    - **With CI:** tag the commit `v<version>` (for example `git tag v0.1.0`) and push the tag. `.github/workflows/release.yml` checks that the tag matches the version, runs the tests and publishes.
    - **Without CI:** run `npm login`, then `npm publish --access public`.
+
+## The plugins: keep them in sync
+
+The same skill and MCP server ship as plugins for three AI tools. They read different files, so **whenever one changes, change all of them in the same commit.** That covers a new version, a different `npx` command or env var, a new description or keywords, and a skill rename.
+
+| Tool | Manifest | MCP server | Marketplace | Install |
+|---|---|---|---|---|
+| Claude Code | `.claude-plugin/plugin.json` (server inline under `mcpServers`) | inline in that manifest | `.claude-plugin/marketplace.json` | `/plugin install applyassists --marketplace ApplyAssists/mcp` |
+| Codex | `plugin.json` (Agent Plugins format, strict schema) | `mcp.json` (Agent Plugins format, needs `"type": "stdio"`) | `.agents/plugins/marketplace.json` | `codex plugin marketplace add ApplyAssists/mcp`, then `/plugins` |
+| Antigravity | `.antigravity-plugin/plugin.json` (read before the root `plugin.json`) | `mcp_config.json` (Antigravity ignores `mcp.json`) | none: installed by repo URL | `agy plugin install https://github.com/ApplyAssists/mcp` |
+
+**Shared:** all three load the one skill at `skills/applyassists/SKILL.md`. Never copy it into a plugin folder. Antigravity requires its frontmatter `name` to equal the folder name.
+
+**What `npm test` enforces** (`src/init.test.ts`):
+- every manifest has the name `applyassists` and the package version;
+- every MCP entry starts `@applyassists/mcp@<version>`, and `mcp.json` declares `"type": "stdio"`;
+- both marketplaces list `applyassists`;
+- the skill's name matches its folder, and the descriptions have the lengths Antigravity requires.
+
+**What it doesn't check:**
+- each tool's own schema rules;
+- new fields a tool starts requiring;
+- whether the install commands still work.
+
+Before each release, run the validators the tools ship, and try an install in each tool you can:
+
+```sh
+claude plugin validate ./               # Claude Code
+agy plugin validate --strict ./         # Antigravity CLI
+```
+
+Codex has no validator. Validate `plugin.json` and `mcp.json` against https://agent-plugins.org/schemas/1.0.0/plugin.schema.json and https://agent-plugins.org/schemas/1.0.0/mcp.schema.json (any JSON Schema 2020-12 validator, e.g. `ajv`), and try the install through `/plugins`.
+
+**Format references,** in case a tool changes its format:
+- Claude Code: https://code.claude.com/docs/en/plugins/manifest-reference.md
+- Codex: https://developers.openai.com/codex/plugins/build/
+- Antigravity: https://antigravity.google/docs/build-plugins
+
+**`init`** (`src/init.ts`) is the fourth way to install, and writes the same server entry into a project. Keep its `serverEntry` in step with the plugins too. Its tests check it pins the package version.
 
 ## Changing the package together with the platform
 

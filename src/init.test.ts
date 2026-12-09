@@ -50,12 +50,39 @@ test("init options", () => {
     assert.throws(() => parseInitArgs(["--client", "word"]), /must be one of/);
 });
 
-test("the Claude Code plugin pins this package version", () => {
-    const plugin = JSON.parse(read(path.join(root, ".claude-plugin/plugin.json")));
-    const marketplace = JSON.parse(read(path.join(root, ".claude-plugin/marketplace.json")));
-    assert.equal(plugin.version, VERSION);
-    assert.deepEqual(plugin.mcpServers.applyassists.args, ["-y", `@applyassists/mcp@${VERSION}`]);
-    assert.equal(marketplace.plugins[0].name, plugin.name);
+// The Claude Code, Codex and Antigravity plugins describe the same thing in different files. See RELEASING.md.
+const PLUGIN_MANIFESTS = [".claude-plugin/plugin.json", "plugin.json", ".antigravity-plugin/plugin.json"];
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- parsed JSON
+const PLUGIN_SERVERS: [string, (config: any) => unknown][] = [
+    [".claude-plugin/plugin.json", (c) => c.mcpServers.applyassists],
+    ["mcp.json", (c) => c.mcpServers.applyassists],
+    ["mcp_config.json", (c) => c.mcpServers.applyassists],
+];
+const json = (file: string) => JSON.parse(read(path.join(root, file)));
+
+test("every plugin manifest has this package's name and version", () => {
+    for (const file of PLUGIN_MANIFESTS) {
+        assert.equal(json(file).name, "applyassists", file);
+        assert.equal(json(file).version, VERSION, `${file}: bump it with package.json`);
+    }
+    assert.equal(json(".claude-plugin/marketplace.json").plugins[0].name, "applyassists");
+    assert.equal(json(".agents/plugins/marketplace.json").plugins[0].name, "applyassists");
+});
+
+test("every plugin starts this exact package version", () => {
+    for (const [file, server] of PLUGIN_SERVERS) {
+        assert.deepEqual((server(json(file)) as { args: string[] }).args, ["-y", `@applyassists/mcp@${VERSION}`], file);
+    }
+    assert.equal((json("mcp.json").mcpServers.applyassists as { type: string }).type, "stdio", "the portable format needs a transport type");
+});
+
+test("all plugins share one skill, named like its folder (Antigravity requires it)", () => {
+    const skill = read(path.join(root, "skills/applyassists/SKILL.md"));
+    assert.match(skill, /^---\nname: applyassists\n/);
+    const description = /^description: (.+)$/m.exec(skill)?.[1] ?? "";
+    assert.ok(description.length > 0 && description.length <= 1024, "skill description: 1-1024 characters");
+    const antigravity = json(".antigravity-plugin/plugin.json").description.length;
+    assert.ok(antigravity >= 120 && antigravity <= 160, `Antigravity description should be 120-160 characters, is ${antigravity}`);
 });
 
 test("every tool the skill names exists", () => {

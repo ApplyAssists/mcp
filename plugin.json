@@ -1,0 +1,11 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "applyassists",
+  "version": "0.1.0",
+  "description": "Step-by-step job search with your ApplyAssists account: CV import, profile optimization, tailored CVs, cover letters and PDFs.",
+  "author": { "name": "ApplyAssists", "url": "https://app.applyassists.com" },
+  "homepage": "https://app.applyassists.com",
+  "repository": "https://github.com/ApplyAssists/mcp",
+  "license": "MIT",
+  "keywords": ["job-search", "resume", "cv", "cover-letter", "mcp"]
+}
