@@ -102,6 +102,18 @@ Antigravity runs on Gemini models, which reject some JSON Schema keywords in too
 | `APPLYASSISTS_URL` | `https://app.applyassists.com` | API origin. |
 | `APPLYASSISTS_APP_URL` | same as `APPLYASSISTS_URL` | Web app origin, used for the links in tool results. |
 
+## Guided processes
+
+The server ships five prompts that walk you through the main tasks. Pick one from your client's prompt list; in Claude Code they're slash commands such as `/mcp__applyassists__tailor_for_job`. You can also just ask in your own words, since the server describes the same processes to the model when it connects.
+
+| Prompt | What it does |
+|---|---|
+| `get_started` | Checks what your account has and suggests the next step. |
+| `import_cv` | Creates your profile from your CV. Optional `file`: a PDF or text file in your project. |
+| `optimize_profile` | The guided optimization: AI rewrite, your answers to missing details, then a review you decide. |
+| `tailor_for_job` | Saves a job, checks the match rate, tailors your CV and can write a cover letter. Optional `job`: the posting, a link or a saved job's name. |
+| `export_cv` | Your main CV or a tailored one as a PDF. Optional `application`. |
+
 ## Tools
 
 A tool only shows up when your token has every scope it needs. Tools that change data return an `appUrl`, so you can check the result in the web app.

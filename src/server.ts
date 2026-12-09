@@ -1,5 +1,6 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { ListToolsRequestSchema } from "@modelcontextprotocol/sdk/types.js";
+import { PROMPTS, SERVER_INSTRUCTIONS } from "./prompts.js";
 import { clientSafeInputSchema } from "./schema.js";
 import { ApiClient, ApiError } from "./client.js";
 import * as applications from "./tools/applications.js";
@@ -12,6 +13,7 @@ import { VERSION } from "./version.js";
 
 export { ApiClient, ApiError } from "./client.js";
 export type { Scope, ToolDef } from "./tools/types.js";
+export { PROMPTS } from "./prompts.js";
 
 export const ALL_TOOLS: ToolDef[] = [
     profile.getMe,
@@ -58,10 +60,11 @@ export type CreateServerOptions = {
 };
 
 export function createApplyAssistsMcpServer({ client, scopes, extraTools = [] }: CreateServerOptions): McpServer {
-    const server = new McpServer({ name: "applyassists", title: "ApplyAssists", version: VERSION });
+    const server = new McpServer({ name: "applyassists", title: "ApplyAssists", version: VERSION }, { instructions: SERVER_INSTRUCTIONS });
+    const allowed = (needed: Scope[]) => !scopes || needed.every((s) => scopes.includes(s));
 
     const byName = new Map([...ALL_TOOLS, ...extraTools].map((tool) => [tool.name, tool]));
-    const tools = [...byName.values()].filter((tool) => !scopes || tool.scopes.every((s: Scope) => scopes.includes(s)));
+    const tools = [...byName.values()].filter((tool) => allowed(tool.scopes));
     for (const tool of tools) {
         server.registerTool(
             tool.name,
@@ -82,6 +85,12 @@ export function createApplyAssistsMcpServer({ client, scopes, extraTools = [] }:
                 }
             }
         );
+    }
+
+    for (const prompt of PROMPTS.filter((p) => allowed(p.scopes))) {
+        server.registerPrompt(prompt.name, { title: prompt.title, description: prompt.description, argsSchema: prompt.args }, (args: Record<string, string | undefined>) => ({
+            messages: [{ role: "user" as const, content: { type: "text" as const, text: prompt.text(args ?? {}) } }],
+        }));
     }
 
     // Replace the SDK's tools/list so clients see schemas without $schema/const/additionalProperties/null-unions,
