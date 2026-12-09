@@ -30,6 +30,6 @@ Tools call the platform's `/api/v1`, so a new tool often needs a server change t
 
 1. In the platform repo, work in `packages/mcp` as usual. It's an npm workspace, so the server uses it directly.
 2. Commit and push in `packages/mcp` first (to this repository).
-3. Then commit the platform change together with the updated submodule pointer (`git add packages/mcp`).
+3. In the platform, run `npm run mcp:pin`. It stages the submodule pointer and `scripts/mcp-commit`, the commit Heroku deploys. Then commit the platform change.
 
-Deploy the platform only after the submodule commit is pushed here, or the deploy can't fetch it.
+Deploy the platform only after the package commit is pushed here, or the deploy can't fetch it. Heroku fetches the pinned commit at build time with the `GITHUB_TOKEN` config var (a fine-grained token with read-only Contents access to this repository).
