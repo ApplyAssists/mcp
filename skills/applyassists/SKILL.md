@@ -80,10 +80,12 @@ The guided optimization. It also runs in the web app, and the progress is shared
 
 1. Call `guided_start`. It continues an unfinished run.
 2. Follow the `next` instruction in each result. Call `guided_continue` for the automatic steps, and tell the user while they run.
-3. **Questions:** ask them one at a time, in plain words, with the suggestions as examples, not facts.
-   - Save each answer with `guided_answer`.
-   - An empty value skips the question.
-   - `guided_back` undoes the last answer.
+3. **Questions:** the result lists the next few questions (`questions`). Ask them together, then save each answer with `guided_answer`, using its key.
+   - **Multiple choice:** if you have a multiple-choice question tool (in Claude Code, AskUserQuestion), use it. Ask one question per item with a short header. Offer up to two of its `examples` as options labelled "Use: <example>" and described "Only if it's true", plus a "Skip for now" option. The user types their real answer as "Other".
+   - **Plain text:** ask questions without examples (dates, locations) in plain text, numbered.
+   - **Examples are AI-made, not facts.** Say so once, and never pick one for the user.
+   - An empty value skips a question, and `guided_back` undoes the last answer.
+   - There can be dozens of questions. Every round or two, say how many are left (`remainingQuestions`) and that they can stop and continue later, here or in the web app.
 4. **Review findings:** show each one with its options and let the user decide (`guided_review_answer`).
 5. At the end, share the improvements summary, call `guided_finish`, give the app link, and update `ApplyAssists.md`.
 

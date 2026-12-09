@@ -66,7 +66,7 @@ export const PROMPTS: PromptDef[] = [
 
 1. Call guided_start (it continues an unfinished run, including one started in the web app).
 2. Follow the "next" instruction in each result: call guided_continue for the automatic steps and tell me while they run.
-3. For each question, ask me in plain words, one at a time, with the suggestions as examples. Save my answer with guided_answer. If I want to skip, send an empty value. If I want to change my last answer, call guided_back.
+3. Ask me the listed questions together, as multiple choice if you have a question tool (the examples as "Use: …" options marked "Only if it's true", plus "Skip for now"; I type my real answer as "Other"). Save each answer with guided_answer. If I want to skip, send an empty value. If I want to change my last answer, call guided_back. Every round or two, tell me how many are left and that I can stop and continue later.
 4. For each review finding, show me what it found and the options, and let me decide (guided_review_answer). Don't decide for me.
 5. At the end, share the improvements summary, call guided_finish, and give me the app link to look at the result.
 

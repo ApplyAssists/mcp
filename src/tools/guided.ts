@@ -28,6 +28,24 @@ type Flow = {
     improvements?: { headline: string; improvements: string[] } | null;
 };
 
+/**
+ * The next questions to ask together (up to 4, the most a Claude Code question dialog holds).
+ * Keys are kind|target|token|occurrence: answering one occurrence of a placeholder shifts the later
+ * occurrences of the same token in the same text, so a batch never holds two of those.
+ */
+export function nextBatch<Q extends { key: string }>(questions: Q[], size = 4): Q[] {
+    const seen = new Set<string>();
+    const batch: Q[] = [];
+    for (const q of questions) {
+        const base = q.key.slice(0, q.key.lastIndexOf("|"));
+        if (seen.has(base)) break; // keep the order: stop at the first one that has to wait
+        seen.add(base);
+        batch.push(q);
+        if (batch.length === size) break;
+    }
+    return batch;
+}
+
 const running = (flow: Flow) => flow.optimize?.job?.status === "PENDING" || flow.optimize?.job?.status === "RUNNING";
 
 /** What the agent needs from the flow, plus a plain instruction for the next call. */
@@ -49,26 +67,30 @@ function describe(client: ApiClient, flow: Flow) {
         };
     }
     if (flow.stage === "fill") {
-        const questions = (flow.fill?.steps ?? []).filter((s): s is Question => s.type === "question");
-        const q = questions[0];
+        const open = (flow.fill?.steps ?? []).filter((s): s is Question => s.type === "question");
+        const batch = nextBatch(open);
         return {
             stage: flow.stage,
-            question: q && {
+            questions: batch.map((q) => ({
                 key: q.key,
                 kind: q.kind,
                 about: [q.itemLabel, q.itemDetail].filter(Boolean).join(" · "),
                 prompt: q.prompt,
                 placeholder: q.placeholderToken,
                 context: q.context,
-                suggestions: q.options,
-            },
-            remainingQuestions: questions.length,
+                examples: q.options,
+            })),
+            remainingQuestions: open.length,
             answered: flow.fill?.answered ?? 0,
             canGoBack: flow.fill?.canGoBack ?? false,
             next:
-                "Ask the user this question in your own words (show the suggestions; they are AI examples, not facts). " +
-                "Then call guided_answer with this key and their answer, or an empty value to skip. " +
-                (q?.kind === "dates" ? 'Dates look like "Jan 2020 - Present" or "Mar 2018 - Jun 2021". ' : "") +
+                `Ask the user these ${batch.length} question(s) together. If you have a multiple-choice question tool ` +
+                "(in Claude Code: AskUserQuestion), use it: one question each, short header, with up to two examples as options " +
+                'labelled "Use: <example>" and described "Only if it\'s true", plus a "Skip for now" option; the user types their real answer as "Other". ' +
+                "For questions without examples (dates, locations), ask in plain text. Otherwise ask in plain text, numbered. " +
+                "Examples are AI-made, not facts: never pick one for the user. " +
+                "Then call guided_answer once per question, with its key and the answer, or an empty value to skip. " +
+                (batch.some((q) => q.kind === "dates") ? 'Dates look like "Jan 2020 - Present" or "Mar 2018 - Jun 2021". ' : "") +
                 "Never invent an answer for the user.",
             appUrl,
         };
