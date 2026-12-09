@@ -11,6 +11,8 @@ export type ApiClientOptions = {
     baseUrl: string;
     /** OAuth access token or personal access token. */
     token?: string;
+    /** Called before each request instead of `token`, for tokens that refresh (saved `login` credentials). */
+    getToken?: () => Promise<string | undefined>;
     /** Where the web app lives, for deep links in tool results (defaults to baseUrl). */
     appUrl?: string;
     /** Extra headers on every request (the hosted mount forwards the caller's IP and protocol). */
@@ -34,19 +36,23 @@ export type JobOutcome =
 export class ApiClient {
     readonly baseUrl: string;
     readonly appUrl: string;
-    private readonly token?: string;
+    private readonly getToken: () => Promise<string | undefined>;
     private readonly extraHeaders: Record<string, string>;
 
     constructor(opts: ApiClientOptions) {
         this.baseUrl = opts.baseUrl.replace(/\/$/, "");
         this.appUrl = (opts.appUrl ?? opts.baseUrl).replace(/\/$/, "");
-        this.token = opts.token;
+        this.getToken = opts.getToken ?? (async () => opts.token);
         this.extraHeaders = opts.headers ?? {};
     }
 
     async request<T = unknown>(method: string, path: string, body?: unknown): Promise<T> {
-        if (!this.token) {
-            throw new ApiError(401, "Not connected to ApplyAssists. Set APPLYASSISTS_TOKEN to a personal access token (Account → Connected apps).");
+        const token = await this.getToken();
+        if (!token) {
+            throw new ApiError(
+                401,
+                "Not connected to ApplyAssists. Run `npx @applyassists/mcp login`, or set APPLYASSISTS_TOKEN to a personal access token (Account → Connected apps)."
+            );
         }
         let res: Response;
         try {
@@ -54,7 +60,7 @@ export class ApiClient {
                 method,
                 headers: {
                     ...this.extraHeaders,
-                    Authorization: `Bearer ${this.token}`,
+                    Authorization: `Bearer ${token}`,
                     "X-ApplyAssists-Client": `mcp/${VERSION}`,
                     ...(body === undefined ? {} : { "Content-Type": "application/json" }),
                 },

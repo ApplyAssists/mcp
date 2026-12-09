@@ -14,12 +14,20 @@ You sign in to ApplyAssists and approve the connection in your browser. To disco
 
 ## Local (Claude Desktop, Claude Code, Cursor)
 
-Requires Node.js 20 or newer and an ApplyAssists personal access token.
+Requires Node.js 20 or newer. Sign in once in your browser:
+
+```sh
+npx -y @applyassists/mcp login
+```
+
+That opens the same consent screen Claude.ai uses and saves the sign-in to `~/.config/applyassists/credentials.json` (readable only by you). The server refreshes it on its own. `npx -y @applyassists/mcp logout` removes it; to revoke access as well, remove the app under Account → Connected apps.
+
+Then add the server.
 
 Claude Code:
 
 ```sh
-claude mcp add applyassists --env APPLYASSISTS_TOKEN=<token> -- npx -y @applyassists/mcp
+claude mcp add applyassists -- npx -y @applyassists/mcp
 ```
 
 Claude Desktop / Cursor (`mcpServers` config):
@@ -29,12 +37,13 @@ Claude Desktop / Cursor (`mcpServers` config):
   "mcpServers": {
     "applyassists": {
       "command": "npx",
-      "args": ["-y", "@applyassists/mcp"],
-      "env": { "APPLYASSISTS_TOKEN": "<token>" }
+      "args": ["-y", "@applyassists/mcp"]
     }
   }
 }
 ```
+
+Instead of signing in, you can use a personal access token (Account → Connected apps), for example on a machine without a browser: add `"env": { "APPLYASSISTS_TOKEN": "<token>" }`, or `--env APPLYASSISTS_TOKEN=<token>` for Claude Code. A token in the environment takes precedence over a saved sign-in.
 
 ## Google Antigravity
 
@@ -67,7 +76,7 @@ Hosted with a personal access token, if you'd rather skip OAuth:
 }
 ```
 
-Local:
+Local (after `npx -y @applyassists/mcp login`):
 
 ```json
 {
@@ -75,7 +84,6 @@ Local:
     "applyassists": {
       "command": "npx",
       "args": ["-y", "@applyassists/mcp"],
-      "env": { "APPLYASSISTS_TOKEN": "<token>" },
       "timeoutSeconds": 120
     }
   }
@@ -90,7 +98,7 @@ Antigravity runs on Gemini models, which reject some JSON Schema keywords in too
 
 | Variable | Default | Purpose |
 |---|---|---|
-| `APPLYASSISTS_TOKEN` | none | Personal access token. Required. |
+| `APPLYASSISTS_TOKEN` | none | Personal access token. Needed only if you haven't run `login`. |
 | `APPLYASSISTS_URL` | `https://app.applyassists.com` | API origin. |
 | `APPLYASSISTS_APP_URL` | same as `APPLYASSISTS_URL` | Web app origin, used for the links in tool results. |
 
