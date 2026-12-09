@@ -80,7 +80,7 @@ export const updateProfileHeader = defineTool({
         const current = await fetchProfile(client);
         const body = Object.fromEntries(HEADER_FIELDS.map((f) => [f, input[f] ?? current[f] ?? ""]));
         await client.request("POST", "/users/profile", body);
-        return { updated: HEADER_FIELDS.filter((f) => input[f] !== undefined), appUrl: client.link("/") };
+        return { updated: HEADER_FIELDS.filter((f) => input[f] !== undefined), appUrl: client.link("/?view=edit") };
     },
 });
 
@@ -101,7 +101,7 @@ export const updateAboutSkills = defineTool({
             skills: input.skills ?? infoValue(current, "skills") ?? "",
             languages: input.languages ?? infoValue(current, "languages") ?? "",
         });
-        return { updated: (["about", "skills", "languages"] as const).filter((k) => input[k] !== undefined), appUrl: client.link("/") };
+        return { updated: (["about", "skills", "languages"] as const).filter((k) => input[k] !== undefined), appUrl: client.link("/?view=edit") };
     },
 });
 
@@ -139,7 +139,7 @@ export const setCvTemplate = defineTool({
     handler: async (client, input) => {
         if (!input.cvLayout && !input.cvContentPreset) throw new Error("Pass cvLayout and/or cvContentPreset.");
         await client.request("PATCH", "/users/profile/cv-template", input);
-        return { ...input, appUrl: client.link("/") };
+        return { ...input, appUrl: client.link("/?view=preview") };
     },
 });
 
@@ -173,7 +173,7 @@ export const commitSection = defineTool({
     inputSchema: { ...targetShape, text: z.string().min(1) },
     handler: async (client, input) => {
         await client.request("POST", "/users/optimize/commit", input);
-        return { saved: true, appUrl: client.link("/") };
+        return { saved: true, appUrl: client.link("/?view=edit") };
     },
 });
 
@@ -220,7 +220,7 @@ export const setDates = defineTool({
     handler: async (client, { section, id, dates }) => {
         const path = section === "volunteer" ? "volunteer-experience" : section;
         const result = await client.request("PATCH", `/users/${path}/${encodeURIComponent(id)}/duration`, { duration: dates });
-        return { ...(result as object), appUrl: client.link("/") };
+        return { ...(result as object), appUrl: client.link("/?view=edit") };
     },
 });
 

@@ -14,8 +14,26 @@ Work one step at a time. At each step, say in a sentence what it does and what y
 - **The user's facts come from the user.** Never invent dates, numbers, employers, skills or answers. If something is missing, ask.
 - **The user decides.** In reviews and suggestions, show the options and let them choose.
 - **AI steps take time.** Import, optimization and tailoring can take one to a few minutes. If a tool returns a `jobId` with status `PENDING` or `RUNNING`, tell the user it's working and call `get_job_status` until it finishes.
-- **The web app is part of the flow.** Tool results include `appUrl` links. Offer them when the user should see or edit something visually. Arranging the CV layout, DOCX export and account settings are only in the web app.
+- **The web app is part of the flow.** Tool results include an `appUrl` that opens the exact page for that step. At the end of each step, give the link with one line on what to check there. See [The web app](#the-web-app) for which page fits which step.
 - **Ask before deleting anything**, in ApplyAssists or in the workspace.
+
+## The web app
+
+Every step has a page in the web app. Use the `appUrl` a tool returned. When none did, add the path below to the app's address (the `appUrl` from `get_me`, without its trailing `/`).
+
+| When | Page | What the user does there |
+|---|---|---|
+| After importing the CV | `/` | Check the profile summary |
+| After editing sections or dates (`commit_section`, `update_*`, `set_dates`) | `/?view=edit` | Review or adjust the edited sections |
+| After changing the template, or to look at the CV | `/?view=preview` | See the CV, switch layouts, Download PDF |
+| During the guided optimization | `/?view=guided` | Continue the same run in the browser (it opens only a run in progress) |
+| A job: match rate, tailored CV, cover letter | `/application/<id>` | Review and edit the tailored CV and cover letter, arrange the CV, Download PDF |
+| All saved jobs | `/applications` | See and filter applications |
+| Job recommendations | `/recommended-jobs` | Browse the suggested jobs |
+| Sign-in problems, tokens, disconnecting | `/connected-apps` | Manage access |
+| No account yet | `/signup` | Create an account (public invite) |
+
+Only the web app can arrange the CV visually (`/application/<id>`) and change account settings.
 
 ## Step 0: Check the connection
 
@@ -41,7 +59,7 @@ Do this at the start of every session, before anything else.
      npx -y @applyassists/mcp login
      ```
      It opens the browser to approve access. If you can run shell commands, offer to run it for them; it waits up to 5 minutes for them to approve. Then call `get_me` again.
-   - If they don't have an account yet, send them to https://app.applyassists.com to sign up first, then sign in as above.
+   - **If they don't have an account yet,** send them to the sign-up page: `/signup` on the app (https://app.applyassists.com/signup). The "Not connected" message also contains the exact link. It opens the public invite, where they create the account from their CV. Then they sign in as above.
 3. Greet them by name, and continue with Step 1.
 
 ## Step 1: The workspace

@@ -98,7 +98,9 @@ export async function login(baseUrl: string) {
             state,
             resource,
         });
+        const appUrl = (process.env.APPLYASSISTS_APP_URL || baseUrl).replace(/\/$/, "");
         console.error(`Opening your browser to sign in. If it doesn't open, visit:\n${authorizationUrl}\n`);
+        console.error(`No ApplyAssists account yet? Sign up first at ${appUrl}/signup, then run this again.\n`);
         openBrowser(authorizationUrl.toString());
 
         const timeout = setTimeout(() => rejectCode(new Error("Timed out waiting for sign-in (5 minutes).")), 5 * 60_000);

@@ -50,7 +50,8 @@ const running = (flow: Flow) => flow.optimize?.job?.status === "PENDING" || flow
 
 /** What the agent needs from the flow, plus a plain instruction for the next call. */
 function describe(client: ApiClient, flow: Flow) {
-    const appUrl = client.link("/");
+    // While a run is open the link continues it in the web app; once done it opens the profile.
+    const appUrl = client.link(flow.stage === "done" ? "/" : "/?view=guided");
     if (flow.stage === "optimize") {
         const job = flow.optimize?.job ?? null;
         return {

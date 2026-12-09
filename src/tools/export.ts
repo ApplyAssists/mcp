@@ -11,8 +11,9 @@ const applicationId = z.string().optional().describe("Export this application's 
 
 const printLink = (client: ApiClient, id?: string) => client.request<PrintLink>("POST", "/users/print-link", id ? { applicationId: id } : {});
 
-const linkResult = (link: PrintLink, note?: string) => ({
+const linkResult = (client: ApiClient, link: PrintLink, id?: string, note?: string) => ({
     printUrl: link.url,
+    appUrl: client.link(id ? `/application/${id}` : "/?view=preview"),
     expiresInMinutes: Math.round(link.expiresInSeconds / 60),
     next:
         (note ? `${note} ` : "") +
@@ -30,7 +31,7 @@ export const exportCv = defineTool({
     scopes: ["profile:read"],
     inputSchema: { applicationId },
     readOnly: true,
-    handler: async (client, { applicationId: id }) => linkResult(await printLink(client, id)),
+    handler: async (client, { applicationId: id }) => linkResult(client, await printLink(client, id), id),
 });
 
 type Browser = { newPage(): Promise<Page>; close(): Promise<void> };
@@ -107,7 +108,7 @@ export const exportCvToFile = defineTool({
     handler: async (client, { applicationId: id, outPath }) => {
         const link = await printLink(client, id);
         const browser = await launchInstalledBrowser();
-        if (!browser) return linkResult(link, "No Chrome or Edge was found on this computer, so the PDF couldn't be saved directly.");
+        if (!browser) return linkResult(client, link, id, "No Chrome or Edge was found on this computer, so the PDF couldn't be saved directly.");
         try {
             const page = await browser.newPage();
             await page.goto(link.url);
@@ -117,7 +118,7 @@ export const exportCvToFile = defineTool({
             }
             const file = outPath ? path.resolve(outPath) : defaultPdfPath(await page.title());
             await page.pdf({ path: file, format: "A4", printBackground: true, preferCSSPageSize: true });
-            return { savedTo: file, next: "Tell the user where the PDF was saved." };
+            return { savedTo: file, appUrl: client.link(id ? `/application/${id}` : "/?view=preview"), next: "Tell the user where the PDF was saved." };
         } finally {
             await browser.close();
         }

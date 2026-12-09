@@ -45,6 +45,13 @@ test("HTTP errors surface the server message", async () => {
     await assert.rejects(client.request("GET", "/users/me"), (e: ApiError) => e.status === 403 && e.message === "Missing scope: ai:run (HTTP 403)");
 });
 
-test("no token gives a setup hint without calling the API", async () => {
-    await assert.rejects(new ApiClient({ baseUrl: "http://x" }).request("GET", "/users/me"), /APPLYASSISTS_TOKEN/);
+test("no token gives a setup hint and the sign-up link, without calling the API", async () => {
+    await assert.rejects(new ApiClient({ baseUrl: "http://x", appUrl: "http://app" }).request("GET", "/users/me"), (e: ApiError) =>
+        /APPLYASSISTS_TOKEN/.test(e.message) && e.message.includes("http://app/signup")
+    );
+});
+
+test("a rejected sign-in says how to sign in again", async () => {
+    globalThis.fetch = (async () => new Response(JSON.stringify({ error: "Invalid or expired access token" }), { status: 401 })) as typeof fetch;
+    await assert.rejects(client.request("GET", "/users/me"), (e: ApiError) => e.message.includes("login") && e.message.includes("/connected-apps"));
 });

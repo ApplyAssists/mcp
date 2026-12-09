@@ -15,7 +15,7 @@ It keeps a small workspace in the folder (`ApplyAssists.md`, `cv/`, `jobs/`) so 
 ### Before you start
 
 1. **Node.js 20 or newer as your default `node`.** Check with `node -v`. The server refuses to start on older versions.
-2. **An ApplyAssists account:** sign up at https://app.applyassists.com.
+2. **An ApplyAssists account:** sign up at https://app.applyassists.com/signup.
 3. **An AI tool that supports MCP:** Claude Code, Cursor, Gemini CLI, Antigravity or Codex.
 4. **A web browser on this computer** to sign in, once. Without one, use a personal access token (Account → Connected apps → Advanced).
 5. **Google Chrome or Microsoft Edge,** to save PDFs straight into the project. Without either, `export_cv` returns a link to save the PDF from the browser.

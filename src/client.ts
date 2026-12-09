@@ -51,7 +51,8 @@ export class ApiClient {
         if (!token) {
             throw new ApiError(
                 401,
-                "Not connected to ApplyAssists. Run `npx @applyassists/mcp login`, or set APPLYASSISTS_TOKEN to a personal access token (Account → Connected apps)."
+                "Not connected to ApplyAssists. Run `npx @applyassists/mcp login`, or set APPLYASSISTS_TOKEN to a personal access token (Account → Connected apps). " +
+                    `No account yet? Sign up at ${this.link("/signup")}, then sign in.`
             );
         }
         let res: Response;
@@ -78,7 +79,9 @@ export class ApiClient {
         }
         if (!res.ok) {
             const message = (data as { error?: string } | null)?.error || (typeof data === "string" && data) || res.statusText;
-            throw new ApiError(res.status, `${message} (HTTP ${res.status})`);
+            // A revoked or expired sign-in: say how to fix it, not just the status.
+            const hint = res.status === 401 ? `. Sign in again with \`npx @applyassists/mcp login\`; access is managed at ${this.link("/connected-apps")}.` : "";
+            throw new ApiError(res.status, `${message} (HTTP ${res.status})${hint}`);
         }
         return data as T;
     }
