@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { ApiClient } from "./client.js";
+import { CLIENTS, initProject, parseInitArgs } from "./init.js";
 import { login, logout, savedTokenGetter } from "./login.js";
 import { createApplyAssistsMcpServer } from "./server.js";
 import { exportCvToFile } from "./tools/export.js";
@@ -8,6 +9,24 @@ import { exportCvToFile } from "./tools/export.js";
 // stdout carries the MCP protocol; anything human-readable goes to stderr.
 const baseUrl = (process.env.APPLYASSISTS_URL || "https://app.applyassists.com").replace(/\/$/, "");
 const command = process.argv[2];
+
+if (command === "init") {
+    try {
+        const opts = parseInitArgs(process.argv.slice(3));
+        const url = opts.baseUrl ?? baseUrl;
+        for (const line of initProject({ dir: process.cwd(), client: opts.client, baseUrl: opts.baseUrl })) console.error(`✓ ${line}`);
+        if (opts.login && !process.env.APPLYASSISTS_TOKEN && !savedTokenGetter(url)) {
+            console.error("\nNext, sign in to ApplyAssists.");
+            await login(url);
+        }
+        const start = opts.client === "claude" ? "type /applyassists" : 'ask "Help me with my job search"';
+        console.error(`\nDone. Open ${CLIENTS[opts.client].name} in this folder (restart it if it's running), then ${start}.`);
+        process.exit(0);
+    } catch (e) {
+        console.error(`init failed: ${(e as Error).message}`);
+        process.exit(1);
+    }
+}
 
 if (command === "login" || command === "logout") {
     try {

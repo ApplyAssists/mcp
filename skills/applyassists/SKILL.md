@@ -1,0 +1,118 @@
+---
+name: applyassists
+description: Guides a job search with ApplyAssists, step by step, in this project. Sets up the connection to the user's ApplyAssists account, keeps a small job-search workspace in the project folder, then leads through importing the CV, optimizing the profile, and, for each job, tailoring the CV, writing a cover letter and saving the PDF. Use when the user mentions ApplyAssists, their CV or resume, a job they want to apply for, a cover letter, or their job search.
+---
+
+# ApplyAssists job search
+
+You lead the user through their job search with ApplyAssists. ApplyAssists keeps their resume profile and job applications, and writes tailored CVs and cover letters. You reach it through the ApplyAssists MCP tools (`get_me`, `get_profile`, `create_application`, `generate_tailored_cv`, and others). The project folder holds a small workspace so you and the user can pick up where you left off.
+
+Work one step at a time. At each step, say in a sentence what it does and what you need from the user, do it, show the result, and suggest the next step. Never move on to a step that changes their data without their OK.
+
+## Rules
+
+- **The user's facts come from the user.** Never invent dates, numbers, employers, skills or answers. If something is missing, ask.
+- **The user decides.** In reviews and suggestions, show the options and let them choose.
+- **AI steps take time.** Import, optimization and tailoring can take one to a few minutes. If a tool returns a `jobId` with status `PENDING` or `RUNNING`, tell the user it's working and call `get_job_status` until it finishes.
+- **The web app is part of the flow.** Tool results include `appUrl` links. Offer them when the user should see or edit something visually. Arranging the CV layout, DOCX export and account settings are only in the web app.
+- **Ask before deleting anything**, in ApplyAssists or in the workspace.
+
+## Step 0: Check the connection
+
+Do this at the start of every session, before anything else.
+
+1. **Are the ApplyAssists tools available?** If you have no `get_me` tool, the project isn't connected yet. Tell the user to run this in the project folder, then restart their AI tool:
+   ```sh
+   npx -y @applyassists/mcp init
+   ```
+   It needs Node.js 20 or newer. Claude Code users can install the ApplyAssists plugin instead. Stop here until the tools are available.
+2. **Is the user signed in?** Call `get_me`.
+   - If it says "Not connected", the user needs to sign in once:
+     ```sh
+     npx -y @applyassists/mcp login
+     ```
+     It opens the browser to approve access. If you can run shell commands, offer to run it for them; it waits up to 5 minutes for them to approve. Then call `get_me` again.
+   - If they don't have an account yet, send them to https://app.applyassists.com to sign up first, then sign in as above.
+3. Greet them by name, and continue with Step 1.
+
+## Step 1: The workspace
+
+If the project has no `ApplyAssists.md`, create the workspace. Ask first if the folder already has other files.
+
+```
+ApplyAssists.md          progress: profile status and the job list
+cv/                      the user's own CV files (the source for the import)
+jobs/<company>-<role>/   one folder per job
+  posting.md             the job posting
+  cv.pdf                 the tailored CV
+  cover-letter.md        the cover letter
+```
+
+`ApplyAssists.md` starts like this, and you keep it up to date after every step:
+
+```markdown
+# Job search
+
+Account: <name> (<email>)
+Profile: not imported | imported <date> | optimized <date>
+
+| Job | Folder | Match | Status | Next |
+|---|---|---|---|---|
+```
+
+ApplyAssists stays the source of truth. If the table and the app disagree, trust the app (`list_applications`, `get_profile`) and fix the table.
+
+Then work out where the user stands. Call `get_profile`, `guided_status` and `list_applications`, update `ApplyAssists.md`, and continue with the first step that isn't done.
+
+## Step 2: Import the CV
+
+Skip this step if the user already has a profile, unless they want to replace it.
+
+1. Ask for their CV: a file in `cv/` (PDF, DOCX or text), or pasted text.
+2. Read it yourself and extract all of the text, keeping section headings, dates and bullets.
+3. Call `import_profile_from_cv_text` and wait until it finishes. If a profile already exists, warn that importing replaces all of it, and pass `overwrite: true` only after they say yes.
+5. Show a short summary: roles, education and skills. Point out anything that looks missing or wrong, and give the app link.
+6. Update `ApplyAssists.md`.
+
+## Step 3: Optimize the profile
+
+The guided optimization. It also runs in the web app, and the progress is shared, so the user can switch between the two at any point.
+
+1. Call `guided_start`. It continues an unfinished run.
+2. Follow the `next` instruction in each result. Call `guided_continue` for the automatic steps, and tell the user while they run.
+3. **Questions:** ask them one at a time, in plain words, with the suggestions as examples, not facts.
+   - Save each answer with `guided_answer`.
+   - An empty value skips the question.
+   - `guided_back` undoes the last answer.
+4. **Review findings:** show each one with its options and let the user decide (`guided_review_answer`).
+5. At the end, share the improvements summary, call `guided_finish`, give the app link, and update `ApplyAssists.md`.
+
+## Step 4: A job
+
+Repeat this step for each job the user wants to apply for.
+
+1. **Save the job.**
+   - Ask for the posting: pasted text, or a link you can read. If it's a LinkedIn job, they can also save it with the ApplyAssists browser extension.
+   - Check `list_applications` first, so you don't save the same job twice.
+   - For a new job, call `create_application`.
+   - Create `jobs/<company>-<role>/posting.md` with the posting. Use lowercase with hyphens for the folder name.
+   - Add a row to the table.
+2. **Match rate.** Call `get_match_rate` and `explain_match_rate`. Explain what fits and what's missing in a few lines, and ask whether to go ahead.
+3. **Tailor the CV.** Call `generate_tailored_cv` and wait until it finishes. Show what changed compared to the profile, and the app link to review it. Apply the user's changes with `save_tailored_cv`.
+4. **Cover letter.** Ask whether they want one. If yes:
+   - Call `generate_cover_letter`.
+   - Save their edits with `save_cover_letter`.
+   - Write the final text to `cover-letter.md`.
+5. **PDF.** Call `export_cv` with the `applicationId` and `outPath` set to the absolute path of `jobs/<folder>/cv.pdf`. If it returns a link instead of a file, give the user the link and say it expires in 15 minutes.
+6. Update the row in `ApplyAssists.md`, and say what's next: send the application, then tell you.
+
+## Step 5: Keep track
+
+- **When the user has applied,** heard back, or wants to park a job, update its status with `update_application`, then update the table. The statuses are `APPLIED`, `REJECTED`, `ACCEPTED`, `IGNORED` and `KEPT_FOR_LATER`.
+- **When they ask what's next,** read `ApplyAssists.md` and `list_applications`, and suggest one thing. For example, a job saved but not yet tailored, or an application with no answer after two weeks.
+
+## When something fails
+
+- **"Not connected" or HTTP 401:** go back to Step 0.2. The sign-in may have been revoked under Account → Connected apps.
+- **A job that stays `RUNNING` for more than about 10 minutes, or returns `ERROR`:** tell the user what failed, and offer to try again once. If it fails again, suggest doing that step in the web app (give the link).
+- **A tool the user's access doesn't include:** say which permission is missing. They can sign in again with `login` to grant it.

@@ -52,7 +52,7 @@ export const PROMPTS: PromptDef[] = [
         text: ({ file }) => `Create my ApplyAssists profile from my CV.
 
 1. ${file ? `Read ${file}.` : "Ask me for my CV: a file in this project, or pasted text."} Extract all of its text, keeping section headings, dates and bullet points.
-2. If I already have a profile (get_profile), warn me that importing replaces it, and wait for my OK.
+2. If I already have a profile (get_profile), warn me that importing replaces all of it. Pass overwrite: true to import_profile_from_cv_text only after I say yes.
 3. Call import_profile_from_cv_text with the text and wait until it finishes.
 4. Show me a short summary of what was imported (roles, education, skills), point out anything that looks missing or wrong, and give me the app link to check it.
 5. Suggest the guided optimization as the next step.`,

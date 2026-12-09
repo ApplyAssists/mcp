@@ -1,0 +1,90 @@
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { VERSION } from "./version.js";
+
+/*
+ * `applyassists-mcp init`: sets up the current project for an AI tool in one go. It copies the
+ * ApplyAssists skill (skills/applyassists/SKILL.md, the step-by-step guide) where that tool looks
+ * for skills, and adds this MCP server to the tool's project config. Existing config is merged, never replaced.
+ */
+
+export const CLIENTS = {
+    claude: { name: "Claude Code", skillDir: ".claude/skills", mcpFile: ".mcp.json" },
+    cursor: { name: "Cursor", skillDir: ".agents/skills", mcpFile: ".cursor/mcp.json" },
+    gemini: { name: "Gemini CLI", skillDir: ".agents/skills", mcpFile: ".gemini/settings.json" },
+    antigravity: { name: "Antigravity", skillDir: ".agents/skills", mcpFile: ".agents/mcp_config.json" },
+    // Codex reads MCP servers from ~/.codex/config.toml (TOML, per user), so init prints the entry instead of writing it.
+    codex: { name: "Codex", skillDir: ".agents/skills", mcpFile: null },
+} as const;
+export type ClientId = keyof typeof CLIENTS;
+
+const SKILL_SOURCE = fileURLToPath(new URL("../skills/applyassists/SKILL.md", import.meta.url));
+
+/** The MCP server entry, pinned to this version so the skill and the tools it names stay in step. */
+export function serverEntry(baseUrl?: string) {
+    // APPLYASSISTS_PACKAGE: a local tarball or other npm spec, for testing a build before it's on npm.
+    const spec = process.env.APPLYASSISTS_PACKAGE;
+    return {
+        command: "npx",
+        args: spec ? ["-y", "--package", spec, "applyassists-mcp"] : ["-y", `@applyassists/mcp@${VERSION}`],
+        ...(baseUrl ? { env: { APPLYASSISTS_URL: baseUrl } } : {}),
+    };
+}
+
+function mergeJson(file: string, entry: object) {
+    let config: { mcpServers?: Record<string, unknown> } = {};
+    if (existsSync(file)) {
+        try {
+            config = JSON.parse(readFileSync(file, "utf8"));
+        } catch {
+            throw new Error(`${file} isn't valid JSON, so it was left unchanged. Fix it, or add the server by hand.`);
+        }
+    }
+    config.mcpServers = { ...config.mcpServers, applyassists: entry };
+    mkdirSync(path.dirname(file), { recursive: true });
+    writeFileSync(file, JSON.stringify(config, null, 2) + "\n");
+}
+
+/** Writes the skill and MCP config into `dir`. Returns human-readable lines describing what changed. */
+export function initProject({ dir, client, baseUrl }: { dir: string; client: ClientId; baseUrl?: string }) {
+    const target = CLIENTS[client];
+    const done: string[] = [];
+
+    const skillFile = path.join(dir, target.skillDir, "applyassists", "SKILL.md");
+    mkdirSync(path.dirname(skillFile), { recursive: true });
+    writeFileSync(skillFile, readFileSync(SKILL_SOURCE, "utf8"));
+    done.push(`Added the ApplyAssists skill: ${path.relative(dir, skillFile)}`);
+
+    const entry = serverEntry(baseUrl);
+    if (target.mcpFile) {
+        mergeJson(path.join(dir, target.mcpFile), entry);
+        done.push(`Added the ApplyAssists MCP server to ${target.mcpFile}`);
+    } else {
+        const env = baseUrl ? `\nenv = { APPLYASSISTS_URL = "${baseUrl}" }` : "";
+        done.push(`Add this to ~/.codex/config.toml:\n\n[mcp_servers.applyassists]\ncommand = "npx"\nargs = ${JSON.stringify(entry.args)}${env}\n`);
+    }
+    return done;
+}
+
+export function parseInitArgs(argv: string[]) {
+    let client: ClientId = "claude";
+    let baseUrl: string | undefined;
+    let login = true;
+    for (let i = 0; i < argv.length; i++) {
+        const a = argv[i];
+        if (a === "--client") {
+            const value = argv[++i];
+            if (!value || !(value in CLIENTS)) throw new Error(`--client must be one of: ${Object.keys(CLIENTS).join(", ")}`);
+            client = value as ClientId;
+        } else if (a === "--url") {
+            baseUrl = argv[++i]?.replace(/\/$/, "");
+            if (!baseUrl) throw new Error("--url needs a value, e.g. --url http://localhost:4001");
+        } else if (a === "--no-login") {
+            login = false;
+        } else {
+            throw new Error(`Unknown option ${a}. Usage: init [--client ${Object.keys(CLIENTS).join("|")}] [--url <server>] [--no-login]`);
+        }
+    }
+    return { client, baseUrl, login };
+}

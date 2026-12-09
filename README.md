@@ -2,6 +2,44 @@
 
 An MCP server for [ApplyAssists](https://app.applyassists.com). Connect Claude, ChatGPT, Cursor or another MCP client to your ApplyAssists account, then work with your resume profile, job applications, tailored CVs and cover letters from chat.
 
+## Start here
+
+ApplyAssists comes with a skill that leads you through your job search in a project folder:
+1. connect your account;
+2. import your CV;
+3. optimize your profile;
+4. then, for each job, tailor your CV, write a cover letter and save the PDF.
+
+It keeps a small workspace in the folder (`ApplyAssists.md`, `cv/`, `jobs/`) so you can pick up where you left off. You'll need Node.js 20 or newer and an ApplyAssists account (sign up at https://app.applyassists.com).
+
+**Claude Code:** install the plugin, which brings the skill and the MCP server:
+
+```
+/plugin install applyassists --marketplace ApplyAssists/mcp
+```
+
+On Claude Code versions before 2.1.275, use two steps: `/plugin marketplace add ApplyAssists/mcp`, then `/plugin install applyassists@applyassists`. Then sign in once with `npx -y @applyassists/mcp login` and start with `/applyassists:applyassists`.
+
+**Any AI tool, Claude Code included:** in your project folder, run
+
+```sh
+npx -y @applyassists/mcp init --client claude   # or cursor, gemini, antigravity, codex
+```
+
+It adds the skill and the MCP server to the project, then signs you in. Open your AI tool in the folder and ask "Help me with my job search"; in Claude Code, type `/applyassists`.
+
+| `--client` | Skill goes to | MCP server goes to |
+|---|---|---|
+| `claude` | `.claude/skills/applyassists/` | `.mcp.json` |
+| `cursor` | `.agents/skills/applyassists/` | `.cursor/mcp.json` |
+| `gemini` | `.agents/skills/applyassists/` | `.gemini/settings.json` |
+| `antigravity` | `.agents/skills/applyassists/` | `.agents/mcp_config.json` |
+| `codex` | `.agents/skills/applyassists/` | printed for you to add to `~/.codex/config.toml` |
+
+Existing config files are merged, not replaced. `--url` points at another ApplyAssists server, and `--no-login` skips the sign-in.
+
+The sections below set up only the MCP server, without the skill.
+
 ## Hosted (Claude.ai, ChatGPT)
 
 Add a custom connector with this URL:

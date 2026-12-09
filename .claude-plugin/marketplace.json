@@ -1,0 +1,12 @@
+{
+  "name": "applyassists",
+  "description": "ApplyAssists for Claude Code: job search guidance and the ApplyAssists MCP server.",
+  "owner": { "name": "ApplyAssists" },
+  "plugins": [
+    {
+      "name": "applyassists",
+      "source": "./",
+      "description": "Step-by-step job search with your ApplyAssists account: CV import, profile optimization, tailored CVs, cover letters and PDFs."
+    }
+  ]
+}
