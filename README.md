@@ -10,7 +10,18 @@ ApplyAssists comes with a skill that leads you through your job search in a proj
 3. optimize your profile;
 4. then, for each job, tailor your CV, write a cover letter and save the PDF.
 
-It keeps a small workspace in the folder (`ApplyAssists.md`, `cv/`, `jobs/`) so you can pick up where you left off. You'll need Node.js 20 or newer and an ApplyAssists account (sign up at https://app.applyassists.com).
+It keeps a small workspace in the folder (`ApplyAssists.md`, `cv/`, `jobs/`) so you can pick up where you left off.
+
+### Before you start
+
+1. **Node.js 20 or newer as your default `node`.** Check with `node -v`. The server refuses to start on older versions.
+2. **An ApplyAssists account:** sign up at https://app.applyassists.com.
+3. **An AI tool that supports MCP:** Claude Code, Cursor, Gemini CLI, Antigravity or Codex.
+4. **A web browser on this computer** to sign in, once. Without one, use a personal access token (Account → Connected apps → Advanced).
+5. **Google Chrome or Microsoft Edge,** to save PDFs straight into the project. Without either, `export_cv` returns a link to save the PDF from the browser.
+6. **Optional: the ApplyAssists browser extension,** to save LinkedIn jobs in one click.
+
+`init` checks Node, the browser and your sign-in for you, and says what's missing.
 
 **Claude Code:** install the plugin, which brings the skill and the MCP server:
 
@@ -36,7 +47,7 @@ It adds the skill and the MCP server to the project, then signs you in. Open you
 | `antigravity` | `.agents/skills/applyassists/` | `.agents/mcp_config.json` |
 | `codex` | `.agents/skills/applyassists/` | printed for you to add to `~/.codex/config.toml` |
 
-Existing config files are merged, not replaced. `--url` points at another ApplyAssists server, and `--no-login` skips the sign-in.
+Existing config files are merged, not replaced. `--url` points at another ApplyAssists server, and `--app-url` at its web app, for links in tool results (both only for servers other than app.applyassists.com). `--no-login` skips the sign-in.
 
 The sections below set up only the MCP server, without the skill.
 

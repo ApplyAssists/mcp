@@ -42,6 +42,34 @@ type Page = {
     pdf(opts: object): Promise<unknown>;
 };
 
+/**
+ * Which of Chrome or Edge is installed, from their standard install paths (nothing is launched).
+ * Used by `init` to say up front whether PDFs can be saved directly.
+ */
+export function findInstalledBrowser({
+    platform = process.platform,
+    exists = existsSync,
+    env = process.env,
+}: { platform?: string; exists?: (p: string) => boolean; env?: Record<string, string | undefined> } = {}): string | null {
+    const candidates: [string, string[]][] =
+        platform === "darwin"
+            ? [
+                  ["Google Chrome", ["/Applications/Google Chrome.app", path.join(homedir(), "Applications/Google Chrome.app")]],
+                  ["Microsoft Edge", ["/Applications/Microsoft Edge.app"]],
+              ]
+            : platform === "win32"
+              ? [
+                    ["Google Chrome", [env.ProgramFiles, env["ProgramFiles(x86)"], env.LOCALAPPDATA].filter(Boolean).map((d) => path.join(d!, "Google/Chrome/Application/chrome.exe"))],
+                    ["Microsoft Edge", [env.ProgramFiles, env["ProgramFiles(x86)"]].filter(Boolean).map((d) => path.join(d!, "Microsoft/Edge/Application/msedge.exe"))],
+                ]
+              : [
+                    ["Google Chrome", ["/usr/bin/google-chrome", "/usr/bin/google-chrome-stable", "/opt/google/chrome/chrome"]],
+                    ["Microsoft Edge", ["/usr/bin/microsoft-edge", "/opt/microsoft/msedge/msedge"]],
+                ];
+    for (const [name, paths] of candidates) if (paths.some((p) => exists(p))) return name;
+    return null;
+}
+
 /** The user's own Chrome or Edge; playwright-core ships no browsers. Null when neither is installed. */
 async function launchInstalledBrowser(): Promise<Browser | null> {
     const { chromium } = await import("playwright-core");

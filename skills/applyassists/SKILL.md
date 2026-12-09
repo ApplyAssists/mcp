@@ -21,11 +21,20 @@ Work one step at a time. At each step, say in a sentence what it does and what y
 
 Do this at the start of every session, before anything else.
 
-1. **Are the ApplyAssists tools available?** If you have no `get_me` tool, the project isn't connected yet. Tell the user to run this in the project folder, then restart their AI tool:
-   ```sh
-   npx -y @applyassists/mcp init
-   ```
-   It needs Node.js 20 or newer. Claude Code users can install the ApplyAssists plugin instead. Stop here until the tools are available.
+**Prerequisites.** If something below fails, the user is probably missing one of these. Name the missing one, and don't run checks they didn't ask for.
+- Node.js 20 or newer as their default `node` (`node -v`). On older versions the ApplyAssists server refuses to start.
+- An ApplyAssists account, from https://app.applyassists.com.
+- A web browser to sign in once, or else a personal access token (Account → Connected apps → Advanced).
+- Google Chrome or Microsoft Edge to save PDFs as files. Without either, PDFs come as a link.
+
+1. **Are the ApplyAssists tools available?**
+   - If the ApplyAssists server is listed but failed to start, the likeliest cause is Node older than 20. Its error says which Node it found. Tell the user to make Node 20+ their default (with nvm: `nvm install 22 && nvm alias default 22`) and restart their AI tool.
+   - If you have no `get_me` tool at all, the project isn't connected yet. Tell the user to run this in the project folder, then restart their AI tool:
+     ```sh
+     npx -y @applyassists/mcp init
+     ```
+     Claude Code users can install the ApplyAssists plugin instead.
+   - Stop here until the tools are available.
 2. **Is the user signed in?** Call `get_me`.
    - If it says "Not connected", the user needs to sign in once:
      ```sh
@@ -106,7 +115,7 @@ Repeat this step for each job the user wants to apply for.
    - Call `generate_cover_letter`.
    - Save their edits with `save_cover_letter`.
    - Write the final text to `cover-letter.md`.
-5. **PDF.** Call `export_cv` with the `applicationId` and `outPath` set to the absolute path of `jobs/<folder>/cv.pdf`. If it returns a link instead of a file, give the user the link and say it expires in 15 minutes.
+5. **PDF.** Call `export_cv` with the `applicationId` and `outPath` set to the absolute path of `jobs/<folder>/cv.pdf`. If it returns a link instead of a file, give the user the link and say it expires in 15 minutes. When the user asks to preview their CV, this is the preview. For the main CV, leave out `applicationId` and save to `cv/cv.pdf`.
 6. Update the row in `ApplyAssists.md`, and say what's next: send the application, then tell you.
 
 ## Step 5: Keep track
@@ -116,6 +125,7 @@ Repeat this step for each job the user wants to apply for.
 
 ## When something fails
 
+- **`export_cv` fails, or the connection closes:** don't make a preview or PDF another way (no Markdown, no HTML). Say what failed, and give the app link, where **Download PDF** works. A closed connection usually means the server stopped. If it doesn't come back, check the Node prerequisite.
 - **"Not connected" or HTTP 401:** go back to Step 0.2. The sign-in may have been revoked under Account → Connected apps.
 - **A job that stays `RUNNING` for more than about 10 minutes, or returns `ERROR`:** tell the user what failed, and offer to try again once. If it fails again, suggest doing that step in the web app (give the link).
 - **A tool the user's access doesn't include:** say which permission is missing. They can sign in again with `login` to grant it.

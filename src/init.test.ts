@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { initProject, parseInitArgs, serverEntry } from "./init.js";
+import { findInstalledBrowser } from "./tools/export.js";
 import { ALL_TOOLS } from "./server.js";
 import { VERSION } from "./version.js";
 
@@ -44,8 +45,8 @@ test("init leaves invalid config untouched", () => {
 });
 
 test("init options", () => {
-    assert.deepEqual(parseInitArgs([]), { client: "claude", baseUrl: undefined, login: true });
-    assert.deepEqual(parseInitArgs(["--client", "antigravity", "--url", "http://x/", "--no-login"]), { client: "antigravity", baseUrl: "http://x", login: false });
+    assert.deepEqual(parseInitArgs([]), { client: "claude", baseUrl: undefined, appUrl: undefined, login: true });
+    assert.deepEqual(parseInitArgs(["--client", "antigravity", "--url", "http://x/", "--no-login"]), { client: "antigravity", baseUrl: "http://x", appUrl: undefined, login: false });
     assert.throws(() => parseInitArgs(["--client", "word"]), /must be one of/);
 });
 
@@ -63,4 +64,22 @@ test("every tool the skill names exists", () => {
     const known = new Set(ALL_TOOLS.map((t) => t.name));
     assert.deepEqual([...named].filter((n) => !known.has(n)), []);
     assert.ok(named.size > 15);
+});
+
+test("--app-url is written next to the server URL", () => {
+    assert.equal(parseInitArgs(["--app-url", "http://x/"]).appUrl, "http://x");
+    assert.deepEqual(serverEntry("http://api", "http://app").env, { APPLYASSISTS_URL: "http://api", APPLYASSISTS_APP_URL: "http://app" });
+    const dir = mkdtempSync(path.join(tmpdir(), "aa-init-"));
+    initProject({ dir, client: "claude", baseUrl: "http://localhost:4001", appUrl: "http://localhost:5173" });
+    assert.equal(JSON.parse(read(path.join(dir, ".mcp.json"))).mcpServers.applyassists.env.APPLYASSISTS_APP_URL, "http://localhost:5173");
+});
+
+test("finds an installed Chrome or Edge without launching it", () => {
+    const only = (...paths: string[]) => (p: string) => paths.includes(p);
+    assert.equal(findInstalledBrowser({ platform: "darwin", exists: only("/Applications/Google Chrome.app") }), "Google Chrome");
+    assert.equal(
+        findInstalledBrowser({ platform: "win32", env: { ProgramFiles: "C:/PF" }, exists: only(path.join("C:/PF", "Microsoft/Edge/Application/msedge.exe")) }),
+        "Microsoft Edge"
+    );
+    assert.equal(findInstalledBrowser({ platform: "linux", exists: () => false }), null);
 });

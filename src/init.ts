@@ -22,13 +22,15 @@ export type ClientId = keyof typeof CLIENTS;
 const SKILL_SOURCE = fileURLToPath(new URL("../skills/applyassists/SKILL.md", import.meta.url));
 
 /** The MCP server entry, pinned to this version so the skill and the tools it names stay in step. */
-export function serverEntry(baseUrl?: string) {
+export function serverEntry(baseUrl?: string, appUrl?: string) {
     // APPLYASSISTS_PACKAGE: a local tarball or other npm spec, for testing a build before it's on npm.
     const spec = process.env.APPLYASSISTS_PACKAGE;
     return {
         command: "npx",
         args: spec ? ["-y", "--package", spec, "applyassists-mcp"] : ["-y", `@applyassists/mcp@${VERSION}`],
-        ...(baseUrl ? { env: { APPLYASSISTS_URL: baseUrl } } : {}),
+        ...(baseUrl || appUrl
+            ? { env: { ...(baseUrl ? { APPLYASSISTS_URL: baseUrl } : {}), ...(appUrl ? { APPLYASSISTS_APP_URL: appUrl } : {}) } }
+            : {}),
     };
 }
 
@@ -47,7 +49,7 @@ function mergeJson(file: string, entry: object) {
 }
 
 /** Writes the skill and MCP config into `dir`. Returns human-readable lines describing what changed. */
-export function initProject({ dir, client, baseUrl }: { dir: string; client: ClientId; baseUrl?: string }) {
+export function initProject({ dir, client, baseUrl, appUrl }: { dir: string; client: ClientId; baseUrl?: string; appUrl?: string }) {
     const target = CLIENTS[client];
     const done: string[] = [];
 
@@ -56,12 +58,13 @@ export function initProject({ dir, client, baseUrl }: { dir: string; client: Cli
     writeFileSync(skillFile, readFileSync(SKILL_SOURCE, "utf8"));
     done.push(`Added the ApplyAssists skill: ${path.relative(dir, skillFile)}`);
 
-    const entry = serverEntry(baseUrl);
+    const entry = serverEntry(baseUrl, appUrl);
     if (target.mcpFile) {
         mergeJson(path.join(dir, target.mcpFile), entry);
         done.push(`Added the ApplyAssists MCP server to ${target.mcpFile}`);
     } else {
-        const env = baseUrl ? `\nenv = { APPLYASSISTS_URL = "${baseUrl}" }` : "";
+        const vars = Object.entries(entry.env ?? {}).map(([k, v]) => `${k} = "${v}"`);
+        const env = vars.length ? `\nenv = { ${vars.join(", ")} }` : "";
         done.push(`Add this to ~/.codex/config.toml:\n\n[mcp_servers.applyassists]\ncommand = "npx"\nargs = ${JSON.stringify(entry.args)}${env}\n`);
     }
     return done;
@@ -70,6 +73,7 @@ export function initProject({ dir, client, baseUrl }: { dir: string; client: Cli
 export function parseInitArgs(argv: string[]) {
     let client: ClientId = "claude";
     let baseUrl: string | undefined;
+    let appUrl: string | undefined;
     let login = true;
     for (let i = 0; i < argv.length; i++) {
         const a = argv[i];
@@ -80,11 +84,14 @@ export function parseInitArgs(argv: string[]) {
         } else if (a === "--url") {
             baseUrl = argv[++i]?.replace(/\/$/, "");
             if (!baseUrl) throw new Error("--url needs a value, e.g. --url http://localhost:4001");
+        } else if (a === "--app-url") {
+            appUrl = argv[++i]?.replace(/\/$/, "");
+            if (!appUrl) throw new Error("--app-url needs a value, e.g. --app-url http://localhost:5173");
         } else if (a === "--no-login") {
             login = false;
         } else {
-            throw new Error(`Unknown option ${a}. Usage: init [--client ${Object.keys(CLIENTS).join("|")}] [--url <server>] [--no-login]`);
+            throw new Error(`Unknown option ${a}. Usage: init [--client ${Object.keys(CLIENTS).join("|")}] [--url <server>] [--app-url <web app>] [--no-login]`);
         }
     }
-    return { client, baseUrl, login };
+    return { client, baseUrl, appUrl, login };
 }
