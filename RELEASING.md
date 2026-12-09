@@ -34,10 +34,10 @@ The same skill and MCP server ship as plugins for three AI tools. They read diff
 | Codex | `plugin.json` (Agent Plugins format, strict schema) | `mcp.json` (Agent Plugins format, needs `"type": "stdio"`) | `.agents/plugins/marketplace.json` | `codex plugin marketplace add ApplyAssists/mcp`, then `/plugins` |
 | Antigravity | `.antigravity-plugin/plugin.json` (read before the root `plugin.json`) | `mcp_config.json` (Antigravity ignores `mcp.json`) | none: installed by repo URL | `agy plugin install https://github.com/ApplyAssists/mcp` |
 
-**Shared:** all three load the one skill at `skills/applyassists/SKILL.md`. Never copy it into a plugin folder. Antigravity requires its frontmatter `name` to equal the folder name.
+**Shared:** all three load the one skill at `skills/apply-assists/SKILL.md`. Never copy it into a plugin folder. Antigravity requires its frontmatter `name` to equal the folder name.
 
 **What `npm test` enforces** (`src/init.test.ts`):
-- every manifest has the name `applyassists` and the package version (plugin names stay lowercase kebab-case, which Claude Code and Antigravity require);
+- every manifest has the name `applyassists` and the package version (plugin names stay lowercase kebab-case, which Claude Code and Antigravity require; the skill is `apply-assists`);
 - every MCP entry is named `ApplyAssists` (clients label tool calls with it; `SERVER_NAME` in `src/init.ts`), starts `@applyassists/mcp@<version>`, and `mcp.json` declares `"type": "stdio"`;
 - both marketplaces list `applyassists`;
 - the skill's name matches its folder, and the descriptions have the lengths Antigravity requires.

@@ -29,7 +29,7 @@ It keeps a small workspace in the folder (`ApplyAssists.md`, `cv/`, `jobs/`) so 
 /plugin install applyassists --marketplace ApplyAssists/mcp
 ```
 
-On Claude Code versions before 2.1.275, use two steps: `/plugin marketplace add ApplyAssists/mcp`, then `/plugin install applyassists@applyassists`. Then sign in once with `npx -y @applyassists/mcp login` and start with `/applyassists:applyassists`.
+On Claude Code versions before 2.1.275, use two steps: `/plugin marketplace add ApplyAssists/mcp`, then `/plugin install applyassists@applyassists`. Then sign in once with `npx -y @applyassists/mcp login` and start with `/applyassists:apply-assists`.
 
 **Codex:** add this repository as a plugin marketplace, then install ApplyAssists from the plugin browser:
 
@@ -55,15 +55,15 @@ With any plugin, sign in once with `npx -y @applyassists/mcp login`, then ask "H
 npx -y @applyassists/mcp init --client claude   # or cursor, gemini, antigravity, codex
 ```
 
-It adds the skill and the MCP server to the project, then signs you in. Open your AI tool in the folder and ask "Help me with my job search"; in Claude Code, type `/applyassists`.
+It adds the skill and the MCP server to the project, then signs you in. Open your AI tool in the folder and ask "Help me with my job search"; in Claude Code, type `/apply-assists`.
 
 | `--client` | Skill goes to | MCP server goes to |
 |---|---|---|
-| `claude` | `.claude/skills/applyassists/` | `.mcp.json` |
-| `cursor` | `.agents/skills/applyassists/` | `.cursor/mcp.json` |
-| `gemini` | `.agents/skills/applyassists/` | `.gemini/settings.json` |
-| `antigravity` | `.agents/skills/applyassists/` | `.agents/mcp_config.json` |
-| `codex` | `.agents/skills/applyassists/` | printed for you to add to `~/.codex/config.toml` |
+| `claude` | `.claude/skills/apply-assists/` | `.mcp.json` |
+| `cursor` | `.agents/skills/apply-assists/` | `.cursor/mcp.json` |
+| `gemini` | `.agents/skills/apply-assists/` | `.gemini/settings.json` |
+| `antigravity` | `.agents/skills/apply-assists/` | `.agents/mcp_config.json` |
+| `codex` | `.agents/skills/apply-assists/` | printed for you to add to `~/.codex/config.toml` |
 
 Existing config files are merged, not replaced. `--url` points at another ApplyAssists server, and `--app-url` at its web app, for links in tool results (both only for servers other than app.applyassists.com). `--no-login` skips the sign-in.
 

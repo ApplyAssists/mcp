@@ -1,11 +1,11 @@
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { VERSION } from "./version.js";
 
 /*
  * `applyassists-mcp init`: sets up the current project for an AI tool in one go. It copies the
- * ApplyAssists skill (skills/applyassists/SKILL.md, the step-by-step guide) where that tool looks
+ * ApplyAssists skill (skills/apply-assists/SKILL.md, the step-by-step guide) where that tool looks
  * for skills, and adds this MCP server to the tool's project config. Existing config is merged, never replaced.
  */
 
@@ -21,10 +21,12 @@ export type ClientId = keyof typeof CLIENTS;
 
 /** The MCP server's name in client config. Clients label tool calls with it ("ApplyAssists - get_me"). */
 export const SERVER_NAME = "ApplyAssists";
+/** The skill's name and folder (lowercase with hyphens, as the skill standard and Antigravity require). */
+export const SKILL_NAME = "apply-assists";
 /** Names earlier versions wrote; replaced so a re-run doesn't leave the server listed twice. */
 const OLD_SERVER_NAMES = ["applyassists"];
 
-const SKILL_SOURCE = fileURLToPath(new URL("../skills/applyassists/SKILL.md", import.meta.url));
+const SKILL_SOURCE = fileURLToPath(new URL("../skills/apply-assists/SKILL.md", import.meta.url));
 
 /** The MCP server entry, pinned to this version so the skill and the tools it names stay in step. */
 export function serverEntry(baseUrl?: string, appUrl?: string) {
@@ -60,7 +62,13 @@ export function initProject({ dir, client, baseUrl, appUrl }: { dir: string; cli
     const target = CLIENTS[client];
     const done: string[] = [];
 
-    const skillFile = path.join(dir, target.skillDir, "applyassists", "SKILL.md");
+    const skillFile = path.join(dir, target.skillDir, SKILL_NAME, "SKILL.md");
+    // Earlier versions installed the skill as "applyassists": remove that copy so it isn't listed twice.
+    const oldSkill = path.join(dir, target.skillDir, "applyassists", "SKILL.md");
+    if (existsSync(oldSkill) && /^---\nname: applyassists\n/.test(readFileSync(oldSkill, "utf8"))) {
+        rmSync(path.dirname(oldSkill), { recursive: true });
+        done.push(`Removed the old copy of the skill: ${path.relative(dir, path.dirname(oldSkill))}`);
+    }
     mkdirSync(path.dirname(skillFile), { recursive: true });
     writeFileSync(skillFile, readFileSync(SKILL_SOURCE, "utf8"));
     done.push(`Added the ApplyAssists skill: ${path.relative(dir, skillFile)}`);

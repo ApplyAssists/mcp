@@ -21,10 +21,10 @@ test("init adds the skill and merges the server into existing config", () => {
     assert.equal(config.mcpServers.applyassists, undefined, "the old lowercase entry is replaced");
     assert.equal(config.keep, 1);
     assert.deepEqual(config.mcpServers.ApplyAssists, { command: "npx", args: ["-y", `@applyassists/mcp@${VERSION}`], env: { APPLYASSISTS_URL: "http://localhost:4001" } });
-    assert.equal(read(path.join(dir, ".claude/skills/applyassists/SKILL.md")), read(path.join(root, "skills/applyassists/SKILL.md")));
+    assert.equal(read(path.join(dir, ".claude/skills/apply-assists/SKILL.md")), read(path.join(root, "skills/apply-assists/SKILL.md")));
 
     initProject({ dir, client: "cursor" });
-    assert.ok(existsSync(path.join(dir, ".agents/skills/applyassists/SKILL.md")));
+    assert.ok(existsSync(path.join(dir, ".agents/skills/apply-assists/SKILL.md")));
     assert.equal(JSON.parse(read(path.join(dir, ".cursor/mcp.json"))).mcpServers.ApplyAssists.env, undefined);
 });
 
@@ -78,8 +78,8 @@ test("every plugin starts this exact package version", () => {
 });
 
 test("all plugins share one skill, named like its folder (Antigravity requires it)", () => {
-    const skill = read(path.join(root, "skills/applyassists/SKILL.md"));
-    assert.match(skill, /^---\nname: applyassists\n/);
+    const skill = read(path.join(root, "skills/apply-assists/SKILL.md"));
+    assert.match(skill, /^---\nname: apply-assists\n/);
     const description = /^description: (.+)$/m.exec(skill)?.[1] ?? "";
     assert.ok(description.length > 0 && description.length <= 1024, "skill description: 1-1024 characters");
     const antigravity = json(".antigravity-plugin/plugin.json").description.length;
@@ -87,7 +87,7 @@ test("all plugins share one skill, named like its folder (Antigravity requires i
 });
 
 test("every tool the skill names exists", () => {
-    const skill = read(path.join(root, "skills/applyassists/SKILL.md"));
+    const skill = read(path.join(root, "skills/apply-assists/SKILL.md"));
     const named = new Set([...skill.matchAll(/`([a-z]+(?:_[a-z]+)+)`/g)].map((m) => m[1]));
     const known = new Set(ALL_TOOLS.map((t) => t.name));
     assert.deepEqual([...named].filter((n) => !known.has(n)), []);
@@ -110,4 +110,15 @@ test("finds an installed Chrome or Edge without launching it", () => {
         "Microsoft Edge"
     );
     assert.equal(findInstalledBrowser({ platform: "linux", exists: () => false }), null);
+});
+
+test("re-running init replaces the old applyassists skill folder with apply-assists", () => {
+    const dir = mkdtempSync(path.join(tmpdir(), "aa-init-"));
+    mkdirSync(path.join(dir, ".claude/skills/applyassists"), { recursive: true });
+    writeFileSync(path.join(dir, ".claude/skills/applyassists/SKILL.md"), "---\nname: applyassists\ndescription: old\n---\n");
+    mkdirSync(path.join(dir, ".claude/skills/someone-else"), { recursive: true });
+    initProject({ dir, client: "claude" });
+    assert.ok(!existsSync(path.join(dir, ".claude/skills/applyassists")), "old copy removed");
+    assert.ok(existsSync(path.join(dir, ".claude/skills/apply-assists/SKILL.md")));
+    assert.ok(existsSync(path.join(dir, ".claude/skills/someone-else")), "other skills untouched");
 });

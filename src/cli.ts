@@ -23,7 +23,7 @@ if (command === "init") {
             console.error("\nNext, sign in to ApplyAssists.");
             await login(url, { appUrl: opts.appUrl, tool: CLIENTS[opts.client].name });
         }
-        const start = opts.client === "claude" ? "type /applyassists" : 'ask "Help me with my job search"';
+        const start = opts.client === "claude" ? "type /apply-assists" : 'ask "Help me with my job search"';
         console.error(`\nDone. Open ${CLIENTS[opts.client].name} in this folder (restart it if it's running), then ${start}.`);
         process.exit(0);
     } catch (e) {

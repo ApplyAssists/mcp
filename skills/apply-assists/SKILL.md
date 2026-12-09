@@ -1,5 +1,5 @@
 ---
-name: applyassists
+name: apply-assists
 description: Guides a job search with ApplyAssists, step by step, in this project. Sets up the connection to the user's ApplyAssists account, keeps a small job-search workspace in the project folder, then leads through importing the CV, optimizing the profile, and, for each job, tailoring the CV, writing a cover letter and saving the PDF. Use when the user mentions ApplyAssists, their CV or resume, a job they want to apply for, a cover letter, or their job search.
 ---
 
