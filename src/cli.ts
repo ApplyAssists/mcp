@@ -21,7 +21,7 @@ if (command === "init") {
         for (const line of initProject({ dir: process.cwd(), client: opts.client, baseUrl: opts.baseUrl, appUrl: opts.appUrl })) console.error(`✓ ${line}`);
         if (opts.login && !signedIn) {
             console.error("\nNext, sign in to ApplyAssists.");
-            await login(url);
+            await login(url, { appUrl: opts.appUrl, tool: CLIENTS[opts.client].name });
         }
         const start = opts.client === "claude" ? "type /applyassists" : 'ask "Help me with my job search"';
         console.error(`\nDone. Open ${CLIENTS[opts.client].name} in this folder (restart it if it's running), then ${start}.`);

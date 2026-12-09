@@ -1,6 +1,6 @@
 import { spawn } from "node:child_process";
 import { chmodSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { createServer } from "node:http";
+import { createServer, type ServerResponse } from "node:http";
 import { homedir } from "node:os";
 import path from "node:path";
 import { randomBytes } from "node:crypto";
@@ -53,8 +53,38 @@ function openBrowser(url: string) {
     spawn(cmd, args, { stdio: "ignore", detached: true }).on("error", () => undefined).unref();
 }
 
-export async function login(baseUrl: string) {
+/** The web app's address: given, from the env, from the server, or the API's own address (production serves both). */
+async function resolveAppUrl(baseUrl: string, given?: string) {
+    const explicit = given || process.env.APPLYASSISTS_APP_URL;
+    if (explicit) return explicit.replace(/\/$/, "");
+    try {
+        const res = await fetch(`${baseUrl}/auth/oauth/mcp-url`);
+        const data = (await res.json()) as { appUrl?: string };
+        if (res.ok && data.appUrl) return data.appUrl.replace(/\/$/, "");
+    } catch {
+        // older server or offline: fall back below
+    }
+    return baseUrl;
+}
+
+/** Where the browser ends up after sign-in: the app's /oauth/connected page, with the outcome. */
+export function connectedPageUrl(appUrl: string, outcome: { ok: true } | { ok: false; message: string }, tool?: string) {
+    const url = new URL(`${appUrl}/oauth/connected`);
+    url.searchParams.set("status", outcome.ok ? "connected" : "error");
+    if (!outcome.ok) url.searchParams.set("message", outcome.message);
+    if (tool) url.searchParams.set("tool", tool);
+    return url.toString();
+}
+
+export async function login(baseUrl: string, opts: { appUrl?: string; tool?: string } = {}) {
     const metadata = await discoverAuthorizationServerMetadata(baseUrl);
+    const appUrl = await resolveAppUrl(baseUrl, opts.appUrl);
+    // The browser waits on the callback until tokens are saved, then goes to the app's page with the outcome.
+    let pending: ServerResponse | null = null;
+    const finish = (outcome: { ok: true } | { ok: false; message: string }) => {
+        pending?.writeHead(302, { Location: connectedPageUrl(appUrl, outcome, opts.tool) }).end();
+        pending = null;
+    };
     if (!metadata) throw new Error(`${baseUrl} doesn't offer sign-in (no OAuth metadata).`);
     const resource = `${baseUrl}/mcp`;
     const state = randomBytes(16).toString("hex");
@@ -67,13 +97,14 @@ export async function login(baseUrl: string) {
         const url = new URL(req.url ?? "/", "http://127.0.0.1");
         if (url.pathname !== "/callback") return void res.writeHead(404).end();
         const ok = url.searchParams.get("state") === state && url.searchParams.get("code");
-        res.writeHead(ok ? 200 : 400, { "Content-Type": "text/html; charset=utf-8" }).end(
-            ok
-                ? "<h1>Signed in to ApplyAssists</h1><p>You can close this tab and go back to your MCP client.</p>"
-                : "<h1>Sign-in didn't complete</h1><p>Run the login command again.</p>"
-        );
-        if (ok) resolveCode(url.searchParams.get("code")!);
-        else rejectCode(new Error(url.searchParams.get("error_description") || url.searchParams.get("error") || "Sign-in was cancelled."));
+        pending = res;
+        if (ok) return resolveCode(url.searchParams.get("code")!);
+        const message =
+            url.searchParams.get("error") === "access_denied"
+                ? "You cancelled the connection."
+                : url.searchParams.get("error_description") || url.searchParams.get("error") || "The sign-in link didn't match. Start again.";
+        finish({ ok: false, message });
+        rejectCode(new Error(message));
     });
     await new Promise<void>((res) => server.listen(0, "127.0.0.1", res));
     const redirectUrl = `http://127.0.0.1:${(server.address() as { port: number }).port}/callback`;
@@ -98,22 +129,28 @@ export async function login(baseUrl: string) {
             state,
             resource,
         });
-        const appUrl = (process.env.APPLYASSISTS_APP_URL || baseUrl).replace(/\/$/, "");
         console.error(`Opening your browser to sign in. If it doesn't open, visit:\n${authorizationUrl}\n`);
         console.error(`No ApplyAssists account yet? Sign up first at ${appUrl}/signup, then run this again.\n`);
         openBrowser(authorizationUrl.toString());
 
         const timeout = setTimeout(() => rejectCode(new Error("Timed out waiting for sign-in (5 minutes).")), 5 * 60_000);
         const code = await codePromise.finally(() => clearTimeout(timeout));
-        const tokens = await exchangeAuthorization(baseUrl, {
-            metadata,
-            clientInformation: client,
-            authorizationCode: code,
-            codeVerifier,
-            redirectUri: redirectUrl,
-            resource,
-        });
-        save(baseUrl, toSaved(client.client_id, tokens));
+        let tokens;
+        try {
+            tokens = await exchangeAuthorization(baseUrl, {
+                metadata,
+                clientInformation: client,
+                authorizationCode: code,
+                codeVerifier,
+                redirectUri: redirectUrl,
+                resource,
+            });
+            save(baseUrl, toSaved(client.client_id, tokens));
+        } catch (e) {
+            finish({ ok: false, message: `Couldn't finish signing in: ${(e as Error).message}` });
+            throw e;
+        }
+        finish({ ok: true });
         console.error(`Signed in. Credentials saved to ${CREDENTIALS_FILE}.`);
     } finally {
         server.close();
