@@ -14,17 +14,18 @@ const read = (p: string) => readFileSync(p, "utf8");
 
 test("init adds the skill and merges the server into existing config", () => {
     const dir = mkdtempSync(path.join(tmpdir(), "aa-init-"));
-    writeFileSync(path.join(dir, ".mcp.json"), JSON.stringify({ mcpServers: { other: { command: "x" } }, keep: 1 }));
+    writeFileSync(path.join(dir, ".mcp.json"), JSON.stringify({ mcpServers: { other: { command: "x" }, applyassists: { command: "old" } }, keep: 1 }));
     initProject({ dir, client: "claude", baseUrl: "http://localhost:4001" });
     const config = JSON.parse(read(path.join(dir, ".mcp.json")));
     assert.deepEqual(config.mcpServers.other, { command: "x" });
+    assert.equal(config.mcpServers.applyassists, undefined, "the old lowercase entry is replaced");
     assert.equal(config.keep, 1);
-    assert.deepEqual(config.mcpServers.applyassists, { command: "npx", args: ["-y", `@applyassists/mcp@${VERSION}`], env: { APPLYASSISTS_URL: "http://localhost:4001" } });
+    assert.deepEqual(config.mcpServers.ApplyAssists, { command: "npx", args: ["-y", `@applyassists/mcp@${VERSION}`], env: { APPLYASSISTS_URL: "http://localhost:4001" } });
     assert.equal(read(path.join(dir, ".claude/skills/applyassists/SKILL.md")), read(path.join(root, "skills/applyassists/SKILL.md")));
 
     initProject({ dir, client: "cursor" });
     assert.ok(existsSync(path.join(dir, ".agents/skills/applyassists/SKILL.md")));
-    assert.equal(JSON.parse(read(path.join(dir, ".cursor/mcp.json"))).mcpServers.applyassists.env, undefined);
+    assert.equal(JSON.parse(read(path.join(dir, ".cursor/mcp.json"))).mcpServers.ApplyAssists.env, undefined);
 });
 
 test("APPLYASSISTS_PACKAGE points the server at a local build", () => {
@@ -54,9 +55,9 @@ test("init options", () => {
 const PLUGIN_MANIFESTS = [".claude-plugin/plugin.json", "plugin.json", ".antigravity-plugin/plugin.json"];
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- parsed JSON
 const PLUGIN_SERVERS: [string, (config: any) => unknown][] = [
-    [".claude-plugin/plugin.json", (c) => c.mcpServers.applyassists],
-    ["mcp.json", (c) => c.mcpServers.applyassists],
-    ["mcp_config.json", (c) => c.mcpServers.applyassists],
+    [".claude-plugin/plugin.json", (c) => c.mcpServers.ApplyAssists],
+    ["mcp.json", (c) => c.mcpServers.ApplyAssists],
+    ["mcp_config.json", (c) => c.mcpServers.ApplyAssists],
 ];
 const json = (file: string) => JSON.parse(read(path.join(root, file)));
 
@@ -73,7 +74,7 @@ test("every plugin starts this exact package version", () => {
     for (const [file, server] of PLUGIN_SERVERS) {
         assert.deepEqual((server(json(file)) as { args: string[] }).args, ["-y", `@applyassists/mcp@${VERSION}`], file);
     }
-    assert.equal((json("mcp.json").mcpServers.applyassists as { type: string }).type, "stdio", "the portable format needs a transport type");
+    assert.equal((json("mcp.json").mcpServers.ApplyAssists as { type: string }).type, "stdio", "the portable format needs a transport type");
 });
 
 test("all plugins share one skill, named like its folder (Antigravity requires it)", () => {
@@ -98,7 +99,7 @@ test("--app-url is written next to the server URL", () => {
     assert.deepEqual(serverEntry("http://api", "http://app").env, { APPLYASSISTS_URL: "http://api", APPLYASSISTS_APP_URL: "http://app" });
     const dir = mkdtempSync(path.join(tmpdir(), "aa-init-"));
     initProject({ dir, client: "claude", baseUrl: "http://localhost:4001", appUrl: "http://localhost:5173" });
-    assert.equal(JSON.parse(read(path.join(dir, ".mcp.json"))).mcpServers.applyassists.env.APPLYASSISTS_APP_URL, "http://localhost:5173");
+    assert.equal(JSON.parse(read(path.join(dir, ".mcp.json"))).mcpServers.ApplyAssists.env.APPLYASSISTS_APP_URL, "http://localhost:5173");
 });
 
 test("finds an installed Chrome or Edge without launching it", () => {

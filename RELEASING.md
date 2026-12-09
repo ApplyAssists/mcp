@@ -37,8 +37,8 @@ The same skill and MCP server ship as plugins for three AI tools. They read diff
 **Shared:** all three load the one skill at `skills/applyassists/SKILL.md`. Never copy it into a plugin folder. Antigravity requires its frontmatter `name` to equal the folder name.
 
 **What `npm test` enforces** (`src/init.test.ts`):
-- every manifest has the name `applyassists` and the package version;
-- every MCP entry starts `@applyassists/mcp@<version>`, and `mcp.json` declares `"type": "stdio"`;
+- every manifest has the name `applyassists` and the package version (plugin names stay lowercase kebab-case, which Claude Code and Antigravity require);
+- every MCP entry is named `ApplyAssists` (clients label tool calls with it; `SERVER_NAME` in `src/init.ts`), starts `@applyassists/mcp@<version>`, and `mcp.json` declares `"type": "stdio"`;
 - both marketplaces list `applyassists`;
 - the skill's name matches its folder, and the descriptions have the lengths Antigravity requires.
 

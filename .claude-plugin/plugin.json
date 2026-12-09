@@ -8,6 +8,6 @@
   "license": "MIT",
   "keywords": ["job-search", "resume", "cv", "cover-letter", "mcp"],
   "mcpServers": {
-    "applyassists": { "command": "npx", "args": ["-y", "@applyassists/mcp@0.1.0"] }
+    "ApplyAssists": { "command": "npx", "args": ["-y", "@applyassists/mcp@0.1.0"] }
   }
 }

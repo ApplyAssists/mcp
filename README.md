@@ -94,7 +94,7 @@ Then add the server.
 Claude Code:
 
 ```sh
-claude mcp add applyassists -- npx -y @applyassists/mcp
+claude mcp add ApplyAssists -- npx -y @applyassists/mcp
 ```
 
 Claude Desktop / Cursor (`mcpServers` config):
@@ -102,7 +102,7 @@ Claude Desktop / Cursor (`mcpServers` config):
 ```json
 {
   "mcpServers": {
-    "applyassists": {
+    "ApplyAssists": {
       "command": "npx",
       "args": ["-y", "@applyassists/mcp"]
     }
@@ -121,7 +121,7 @@ Hosted (recommended). Antigravity runs the OAuth sign-in itself, because ApplyAs
 ```json
 {
   "mcpServers": {
-    "applyassists": {
+    "ApplyAssists": {
       "serverUrl": "https://app.applyassists.com/mcp",
       "timeoutSeconds": 120
     }
@@ -134,7 +134,7 @@ Hosted with a personal access token, only if you can't sign in through a browser
 ```json
 {
   "mcpServers": {
-    "applyassists": {
+    "ApplyAssists": {
       "serverUrl": "https://app.applyassists.com/mcp",
       "headers": { "Authorization": "Bearer <token>" },
       "timeoutSeconds": 120
@@ -148,7 +148,7 @@ Local (after `npx -y @applyassists/mcp login`):
 ```json
 {
   "mcpServers": {
-    "applyassists": {
+    "ApplyAssists": {
       "command": "npx",
       "args": ["-y", "@applyassists/mcp"],
       "timeoutSeconds": 120
@@ -171,7 +171,7 @@ Antigravity runs on Gemini models, which reject some JSON Schema keywords in too
 
 ## Guided processes
 
-The server ships five prompts that walk you through the main tasks. Pick one from your client's prompt list; in Claude Code they're slash commands such as `/mcp__applyassists__tailor_for_job`. You can also just ask in your own words, since the server describes the same processes to the model when it connects.
+The server ships five prompts that walk you through the main tasks. Pick one from your client's prompt list; in Claude Code they're slash commands such as `/mcp__ApplyAssists__tailor_for_job`. You can also just ask in your own words, since the server describes the same processes to the model when it connects.
 
 | Prompt | What it does |
 |---|---|

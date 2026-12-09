@@ -19,6 +19,11 @@ export const CLIENTS = {
 } as const;
 export type ClientId = keyof typeof CLIENTS;
 
+/** The MCP server's name in client config. Clients label tool calls with it ("ApplyAssists - get_me"). */
+export const SERVER_NAME = "ApplyAssists";
+/** Names earlier versions wrote; replaced so a re-run doesn't leave the server listed twice. */
+const OLD_SERVER_NAMES = ["applyassists"];
+
 const SKILL_SOURCE = fileURLToPath(new URL("../skills/applyassists/SKILL.md", import.meta.url));
 
 /** The MCP server entry, pinned to this version so the skill and the tools it names stay in step. */
@@ -43,7 +48,9 @@ function mergeJson(file: string, entry: object) {
             throw new Error(`${file} isn't valid JSON, so it was left unchanged. Fix it, or add the server by hand.`);
         }
     }
-    config.mcpServers = { ...config.mcpServers, applyassists: entry };
+    const servers = { ...config.mcpServers };
+    for (const old of OLD_SERVER_NAMES) delete servers[old];
+    config.mcpServers = { ...servers, [SERVER_NAME]: entry };
     mkdirSync(path.dirname(file), { recursive: true });
     writeFileSync(file, JSON.stringify(config, null, 2) + "\n");
 }
@@ -65,7 +72,7 @@ export function initProject({ dir, client, baseUrl, appUrl }: { dir: string; cli
     } else {
         const vars = Object.entries(entry.env ?? {}).map(([k, v]) => `${k} = "${v}"`);
         const env = vars.length ? `\nenv = { ${vars.join(", ")} }` : "";
-        done.push(`Add this to ~/.codex/config.toml:\n\n[mcp_servers.applyassists]\ncommand = "npx"\nargs = ${JSON.stringify(entry.args)}${env}\n`);
+        done.push(`Add this to ~/.codex/config.toml:\n\n[mcp_servers.${SERVER_NAME}]\ncommand = "npx"\nargs = ${JSON.stringify(entry.args)}${env}\n`);
     }
     return done;
 }

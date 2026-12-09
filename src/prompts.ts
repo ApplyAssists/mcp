@@ -4,7 +4,7 @@ import type { Scope } from "./tools/types.js";
 /*
  * The guided processes: a short overview sent to the client when it connects (server instructions),
  * and one MCP prompt per process. Clients list prompts for the user to pick, e.g. Claude Code shows
- * them as /mcp__applyassists__<name>. Each prompt only sets up the conversation; the tools do the work.
+ * them as /mcp__ApplyAssists__<name>. Each prompt only sets up the conversation; the tools do the work.
  */
 
 export const SERVER_INSTRUCTIONS = `ApplyAssists keeps the user's resume profile and job applications, and writes tailored CVs and cover letters.

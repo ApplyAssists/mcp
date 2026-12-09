@@ -1,5 +1,5 @@
 {
   "mcpServers": {
-    "applyassists": { "command": "npx", "args": ["-y", "@applyassists/mcp@0.1.0"] }
+    "ApplyAssists": { "command": "npx", "args": ["-y", "@applyassists/mcp@0.1.0"] }
   }
 }

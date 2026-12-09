@@ -61,7 +61,7 @@ export type CreateServerOptions = {
 };
 
 export function createApplyAssistsMcpServer({ client, scopes, extraTools = [] }: CreateServerOptions): McpServer {
-    const server = new McpServer({ name: "applyassists", title: "ApplyAssists", version: VERSION }, { instructions: SERVER_INSTRUCTIONS });
+    const server = new McpServer({ name: "ApplyAssists", title: "ApplyAssists", version: VERSION }, { instructions: SERVER_INSTRUCTIONS });
     const allowed = (needed: Scope[]) => !scopes || needed.every((s) => scopes.includes(s));
 
     const byName = new Map([...ALL_TOOLS, ...extraTools].map((tool) => [tool.name, tool]));
