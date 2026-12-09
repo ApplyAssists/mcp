@@ -2,8 +2,10 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { ListToolsRequestSchema } from "@modelcontextprotocol/sdk/types.js";
 import { PROMPTS, SERVER_INSTRUCTIONS } from "./prompts.js";
 import { clientSafeInputSchema } from "./schema.js";
+import { formSchema, readAnswers, type Ask } from "./elicit.js";
 import { ApiClient, ApiError } from "./client.js";
 import * as applications from "./tools/applications.js";
+import { askUser } from "./tools/ask.js";
 import { exportCv } from "./tools/export.js";
 import * as guided from "./tools/guided.js";
 import { getJobStatus } from "./tools/jobs.js";
@@ -46,6 +48,8 @@ export const ALL_TOOLS: ToolDef[] = [
     guided.guidedBack,
     guided.guidedReviewAnswer,
     guided.guidedFinish,
+    guided.guidedAsk,
+    askUser,
     exportCv,
     getJobStatus,
 ];
@@ -64,6 +68,17 @@ export function createApplyAssistsMcpServer({ client, scopes, extraTools = [] }:
     const server = new McpServer({ name: "ApplyAssists", title: "ApplyAssists", version: VERSION }, { instructions: SERVER_INSTRUCTIONS });
     const allowed = (needed: Scope[]) => !scopes || needed.every((s) => scopes.includes(s));
 
+    // Forms need a client that declared elicitation (form mode). The hosted stateless server never sees the
+    // client's capabilities, so it always falls back.
+    const canAsk = () => {
+        const elicitation = server.server.getClientCapabilities()?.elicitation as { form?: object; url?: object } | undefined;
+        return Boolean(elicitation && (elicitation.form || !elicitation.url));
+    };
+    const ask: Ask = async (message, fields) => {
+        const result = await server.server.elicitInput({ mode: "form", message, requestedSchema: formSchema(fields) });
+        return result.action === "accept" ? readAnswers(fields, result.content as Record<string, unknown> | undefined) : null;
+    };
+
     const byName = new Map([...ALL_TOOLS, ...extraTools].map((tool) => [tool.name, tool]));
     const tools = [...byName.values()].filter((tool) => allowed(tool.scopes));
     for (const tool of tools) {
@@ -77,7 +92,7 @@ export function createApplyAssistsMcpServer({ client, scopes, extraTools = [] }:
             },
             async (input: unknown) => {
                 try {
-                    const result = await tool.handler(client, input as never);
+                    const result = await tool.handler(client, input as never, { ask: canAsk() ? ask : null });
                     return { content: [{ type: "text" as const, text: typeof result === "string" ? result : JSON.stringify(result, null, 2) }] };
                 } catch (e) {
                     // Tool errors go back to the model as text so it can explain or retry, instead of failing the call.
@@ -99,7 +114,7 @@ export function createApplyAssistsMcpServer({ client, scopes, extraTools = [] }:
     // A token whose scopes match no tool still gets an (empty) tool list rather than "method not found".
     if (!tools.length) server.server.registerCapabilities({ tools: {} });
     server.server.setRequestHandler(ListToolsRequestSchema, () => ({
-        tools: tools.map((tool) => ({
+        tools: tools.filter((tool) => !tool.requiresForms || canAsk()).map((tool) => ({
             name: tool.name,
             title: tool.title,
             description: tool.description,

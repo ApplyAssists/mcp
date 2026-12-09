@@ -208,6 +208,7 @@ This is the same step-by-step flow as the web app, with saved progress. You can 
 |---|---|
 | `guided_start`, `guided_status` | Starts or resumes the flow, or shows where it stands and what to do next. |
 | `guided_continue` | Runs the steps that need no input: AI-optimizing each section, checking the wording, summarizing what improved. |
+| `guided_ask` | Shows the next guided questions, or the current review finding, as a form in your AI tool, and saves your answers. Only listed when the client supports forms (MCP elicitation), in the local package. |
 | `guided_answer`, `guided_back` | Answers a question (missing dates, locations, numbers), or undoes the last answer. Every question needs an answer. |
 | `guided_review_answer` | Records your decision on a claim, a mismatch or a date. |
 | `guided_finish` | Ends the flow and marks the profile as optimized. |
@@ -223,6 +224,7 @@ This is the same step-by-step flow as the web app, with saved progress. You can 
 | `generate_tailored_cv`, `save_tailored_cv` | Tailors the CV to the job, or saves your edits to it. |
 | `generate_cover_letter`, `save_cover_letter` | Writes the cover letter, or saves your edits to it. |
 | `get_job_status` | Checks on a long-running AI task. |
+| `ask_user` | Asks you one decision as a form (e.g. "Optimize your profile now?"). Only listed when the client supports forms. |
 
 **Export**
 

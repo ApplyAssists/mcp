@@ -13,7 +13,11 @@ Work one step at a time. At each step, say in a sentence what it does and what y
 
 - **The user's facts come from the user.** Never invent dates, numbers, employers, skills or answers. If something is missing, ask.
 - **The user decides.** In reviews and suggestions, show the options and let them choose.
-- **Ask in the multiple-choice dialog, not in plain text.** If you have a question tool (in Claude Code, AskUserQuestion), use it for every question and every decision, with 2-4 clear options. The user can always type their own answer as "Other". This includes:
+- **Ask in a form or a multiple-choice dialog, not in plain text.**
+  - If the ApplyAssists `ask_user` tool is listed, use it for every decision. It shows the user a form in their AI tool, with 2-4 options and their own answer.
+  - Otherwise use your own multiple-choice question tool (in Claude Code, AskUserQuestion), with 2-4 clear options. The user can always type their own answer as "Other".
+
+  This includes:
   - creating the workspace;
   - replacing an existing profile;
   - starting the optimization;
@@ -118,7 +122,9 @@ The guided optimization. It also runs in the web app, and the progress is shared
 
 1. Call `guided_start`. It continues an unfinished run.
 2. Follow the `next` instruction in each result. Call `guided_continue` for the automatic steps, and tell the user while they run.
-3. **Questions:** the result lists the next few questions (`questions`). Ask them together, then save each answer with `guided_answer`, using its key.
+3. **Questions:** the result lists the next few questions (`questions`).
+   - **If `guided_ask` is listed, call it for each round.** It shows the questions in a form and saves the answers itself. Don't ask them yourself, and don't call `guided_answer`. If it reports answers that weren't saved (e.g. dates in the wrong format), tell the user and call it again.
+   - Otherwise ask them together, then save each answer with `guided_answer`, using its key:
    - **All of them go in one multiple-choice dialog,** one question per item with a short header. Follow the options the tool result's `next` describes for each kind:
      - numbers and details: up to two `examples` as "Use: <example>", described "Only if it's true";
      - locations: the given choices;
@@ -128,7 +134,7 @@ The guided optimization. It also runs in the web app, and the progress is shared
    - **Examples for numbers and details are AI-made, not facts.** Say so once, and never pick one for the user.
    - **Every question needs an answer; there is no skip.** If the user doesn't know, help them find it: ask what they remember, or where they could look it up (an old review, a project report, a colleague). Never fill in an answer for them. `guided_back` undoes the last answer.
    - There can be dozens of questions. Every round or two, say how many are left (`remainingQuestions`) and that they can stop and continue later, here or in the web app.
-4. **Review findings:** ask each one in the dialog: the finding's options, plus "Keep as is". The user types their own wording as "Other". Then save the decision with `guided_review_answer`.
+4. **Review findings:** with `guided_ask`, call it for each finding; it asks and saves the decision. Otherwise ask each one in the dialog: the finding's options, plus "Keep as is". The user types their own wording as "Other". Then save the decision with `guided_review_answer`.
 5. At the end, share the improvements summary, call `guided_finish`, give the app link, and update `ApplyAssists.md`.
 6. **Check the dates.** In `get_profile`, look for experience, volunteer and education entries whose `duration` isn't "Mon YYYY - Mon YYYY" or "Mon YYYY - Present". For example, years only ("2020 - 2021, 6 months"), or nothing at all. The web app shows those without dates. Ask the user for the real months, one entry at a time, and save each with `set_dates`. If they're unsure, help them work it out (an old contract, a payslip, their LinkedIn); never guess.
 

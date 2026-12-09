@@ -52,7 +52,8 @@ test("tools are listed only when the token has every scope they need", async () 
     assert.ok(readOnly.includes("get_profile") && readOnly.includes("get_job_status"));
     assert.ok(!readOnly.some((n) => ["create_application", "generate_tailored_cv", "update_profile_header"].includes(n)));
     assert.ok(!(await listedTools(["profile:write"])).includes("update_profile_header"), "header update reads the profile first");
-    assert.equal((await listedTools(["profile:read", "profile:write", "applications:read", "applications:write", "ai:run"])).length, ALL_TOOLS.length);
+    // Form tools (guided_ask, ask_user) are listed only to clients that can show forms; see forms.test.ts.
+    assert.equal((await listedTools(["profile:read", "profile:write", "applications:read", "applications:write", "ai:run"])).length, ALL_TOOLS.filter((t) => !t.requiresForms).length);
 });
 
 test("a field named like a keyword is not flagged", () => {
@@ -67,7 +68,7 @@ test("every advertised tool schema is Gemini-safe (Antigravity, Gemini CLI), loc
     await client.connect(b);
     const { tools } = await client.listTools();
     // exportCvToFile replaces the hosted export_cv instead of adding a second tool with the same name.
-    assert.equal(tools.length, ALL_TOOLS.length);
+    assert.equal(tools.length, ALL_TOOLS.filter((t) => !t.requiresForms).length);
     assert.ok(tools.find((t) => t.name === "export_cv")?.inputSchema.properties?.outPath);
     for (const tool of tools) {
         assert.match(tool.name, /^[a-zA-Z_][a-zA-Z0-9_]{0,63}$/, `${tool.name}: Gemini function name rules`);
