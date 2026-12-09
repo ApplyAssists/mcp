@@ -178,7 +178,7 @@ This is the same step-by-step flow as the web app, with saved progress. You can 
 |---|---|
 | `guided_start`, `guided_status` | Starts or resumes the flow, or shows where it stands and what to do next. |
 | `guided_continue` | Runs the steps that need no input: AI-optimizing each section, checking the wording, summarizing what improved. |
-| `guided_answer`, `guided_back` | Answers the next question (missing dates, locations, numbers), skips it, or undoes the last answer. |
+| `guided_answer`, `guided_back` | Answers a question (missing dates, locations, numbers), or undoes the last answer. Every question needs an answer. |
 | `guided_review_answer` | Records your decision on a claim, a mismatch or a date. |
 | `guided_finish` | Ends the flow and marks the profile as optimized. |
 

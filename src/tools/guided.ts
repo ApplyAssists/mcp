@@ -86,10 +86,11 @@ function describe(client: ApiClient, flow: Flow) {
             next:
                 `Ask the user these ${batch.length} question(s) together. If you have a multiple-choice question tool ` +
                 "(in Claude Code: AskUserQuestion), use it: one question each, short header, with up to two examples as options " +
-                'labelled "Use: <example>" and described "Only if it\'s true", plus a "Skip for now" option; the user types their real answer as "Other". ' +
+                'labelled "Use: <example>" and described "Only if it\'s true"; the user types their real answer as "Other". ' +
                 "For questions without examples (dates, locations), ask in plain text. Otherwise ask in plain text, numbered. " +
                 "Examples are AI-made, not facts: never pick one for the user. " +
-                "Then call guided_answer once per question, with its key and the answer, or an empty value to skip. " +
+                "Then call guided_answer once per question, with its key and the answer. Every question needs a real answer: there is no skip. " +
+                "If the user doesn't know, help them find it (ask what they remember, suggest where to look); never fill one in for them. " +
                 (batch.some((q) => q.kind === "dates") ? 'Dates look like "Jan 2020 - Present" or "Mar 2018 - Jun 2021". ' : "") +
                 "Never invent an answer for the user.",
             appUrl,
@@ -185,11 +186,11 @@ export const guidedContinue = defineTool({
 export const guidedAnswer = defineTool({
     name: "guided_answer",
     title: "Guided optimization: answer a question",
-    description: "Saves the user's answer to the current guided question (from guided_status). An empty value skips it; it won't be asked again.",
+    description: "Saves the user's answer to a guided question (from guided_status). Every question needs an answer; there is no skip.",
     scopes: ["profile:read", "profile:write"],
     inputSchema: {
         key: z.string().min(1).describe("question.key from guided_status"),
-        value: z.string().describe("The user's answer, or empty to skip"),
+        value: z.string().min(1).describe("The user's answer"),
     },
     handler: async (client, { key, value }) => describe(client, await flowCall(client, "POST", "/fill/answer", { key, value })),
 });
@@ -197,7 +198,7 @@ export const guidedAnswer = defineTool({
 export const guidedBack = defineTool({
     name: "guided_back",
     title: "Guided optimization: undo last answer",
-    description: "Undoes the last guided answer or skip and asks that question again.",
+    description: "Undoes the last guided answer and asks that question again.",
     scopes: ["profile:read", "profile:write"],
     inputSchema: {},
     handler: async (client) => describe(client, await flowCall(client, "POST", "/fill/back")),
