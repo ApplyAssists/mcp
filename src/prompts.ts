@@ -18,6 +18,7 @@ Processes (each is also a prompt the user can pick):
 
 Rules:
 - The user's facts come from the user. Never invent dates, numbers, employers or answers; ask.
+- Ask questions and decisions (go ahead or not, which job, which CV) in your multiple-choice question tool if you have one, with 2-4 clear options; the user can type their own answer. Plain text is for free-form input such as pasting a job posting.
 - AI steps can take minutes. If a tool returns a jobId with status PENDING or RUNNING, call get_job_status until it finishes, and tell the user it's working.
 - Tool results include appUrl links. Offer them when the user should look at or edit something in the web app: arranging the CV visually, DOCX export and account settings only exist there.
 - Before deleting anything, confirm with the user.`;
@@ -66,7 +67,7 @@ export const PROMPTS: PromptDef[] = [
 
 1. Call guided_start (it continues an unfinished run, including one started in the web app).
 2. Follow the "next" instruction in each result: call guided_continue for the automatic steps and tell me while they run.
-3. Ask me the listed questions together, as multiple choice if you have a question tool (the examples as "Use: …" options marked "Only if it's true"; I type my real answer as "Other"). Save each answer with guided_answer. Every question needs an answer: if I don't know one, help me find it, but never fill it in for me. If I want to change my last answer, call guided_back. Every round or two, tell me how many are left and that I can stop and continue later.
+3. Ask me the listed questions together in one multiple-choice dialog if you have a question tool, with the options each tool result describes (dates and locations included); I type my real answer as "Other". Save each answer with guided_answer. Every question needs an answer: if I don't know one, help me find it, but never fill it in for me. If I want to change my last answer, call guided_back. Every round or two, tell me how many are left and that I can stop and continue later.
 4. For each review finding, show me what it found and the options, and let me decide (guided_review_answer). Don't decide for me.
 5. At the end, share the improvements summary, call guided_finish, and give me the app link to look at the result.
 

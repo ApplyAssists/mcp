@@ -85,13 +85,14 @@ function describe(client: ApiClient, flow: Flow) {
             answered: flow.fill?.answered ?? 0,
             canGoBack: flow.fill?.canGoBack ?? false,
             next:
-                `Ask the user these ${batch.length} question(s) together. If you have a multiple-choice question tool ` +
-                "(in Claude Code: AskUserQuestion), use it: one question each, short header, with up to two examples as options " +
-                'labelled "Use: <example>" and described "Only if it\'s true"; the user types their real answer as "Other". ' +
-                "For questions without examples (dates, locations), ask in plain text. Otherwise ask in plain text, numbered. " +
-                "Examples are AI-made, not facts: never pick one for the user. " +
+                `Ask the user these ${batch.length} question(s) together, in one multiple-choice dialog if you have a question tool ` +
+                "(in Claude Code: AskUserQuestion), one question per item with a short header. Options per kind: " +
+                'placeholder: up to two of its examples, labelled "Use: <example>" and described "Only if it\'s true" (examples are AI-made, not facts); ' +
+                "location: its examples as they are (the profile location, Remote); " +
+                'dates: "I\'m still in this role" (then ask for the start month) and "I don\'t remember the months" (then help them work it out). ' +
+                'The user types their own answer as "Other". Use plain text only if you have no question tool. ' +
                 "Then call guided_answer once per question, with its key and the answer. Every question needs a real answer: there is no skip. " +
-                "If the user doesn't know, help them find it (ask what they remember, suggest where to look); never fill one in for them. " +
+                "If the user doesn't know, help them find it (ask what they remember, suggest where to look); never pick an example or fill one in for them. " +
                 (batch.some((q) => q.kind === "dates") ? 'Dates look like "Jan 2020 - Present" or "Mar 2018 - Jun 2021". ' : "") +
                 "Never invent an answer for the user.",
             appUrl,
@@ -115,8 +116,12 @@ function describe(client: ApiClient, flow: Flow) {
             position: `${r.index + 1} of ${r.total}`,
             next:
                 f.kind === "dates"
-                    ? 'Show the user these roles and dates. Call guided_review_answer with choice "option" and durations { roleId: "Mon YYYY - Mon YYYY|Present" } for any they correct (omit unchanged ones).'
-                    : 'Show the user the finding. Call guided_review_answer with choice "keep", "option" (value = the option they picked) or "other" (value = their own wording). The user decides, not you.',
+                    ? "Ask about these roles in one multiple-choice dialog if you have a question tool: one question per role (up to four per dialog), " +
+                      'header = the role, options "Correct as shown" (with the current dates) and "The months are a guess"; the user types the right dates as "Other". ' +
+                      'Then call guided_review_answer with choice "option" and durations { roleId: "Mon YYYY - Mon YYYY|Present" } for any they correct (omit unchanged ones).'
+                    : "Show the finding in a multiple-choice dialog if you have a question tool: the message as the question, " +
+                      'options "Keep as is" plus the finding\'s options (up to three); the user types their own wording as "Other". ' +
+                      'Then call guided_review_answer with choice "keep", "option" (value = the option they picked) or "other" (value = their own wording). The user decides, not you.',
             appUrl,
         };
     }

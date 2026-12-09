@@ -13,6 +13,17 @@ Work one step at a time. At each step, say in a sentence what it does and what y
 
 - **The user's facts come from the user.** Never invent dates, numbers, employers, skills or answers. If something is missing, ask.
 - **The user decides.** In reviews and suggestions, show the options and let them choose.
+- **Ask in the multiple-choice dialog, not in plain text.** If you have a question tool (in Claude Code, AskUserQuestion), use it for every question and every decision, with 2-4 clear options. The user can always type their own answer as "Other". This includes:
+  - creating the workspace;
+  - replacing an existing profile;
+  - starting the optimization;
+  - going ahead after a match rate;
+  - writing a cover letter;
+  - the main or a tailored CV for the PDF;
+  - an application's new status;
+  - which next step to take.
+
+  Use plain text only to ask for free-form input (pasting a CV or a job posting), or if you have no question tool. For example, starting the optimization is one dialog question: "Optimize your profile now?", with "Start the optimization" (it takes a minute or two, then questions follow) and "Not now".
 - **AI steps take time.** Import, optimization and tailoring can take one to a few minutes. If a tool returns a `jobId` with status `PENDING` or `RUNNING`, tell the user it's working and call `get_job_status` until it finishes.
 - **The web app is part of the flow.** Tool results include an `appUrl` that opens the exact page for that step. At the end of each step, give the link with one line on what to check there. See [The web app](#the-web-app) for which page fits which step.
 - **Ask before deleting anything**, in ApplyAssists or in the workspace.
@@ -108,12 +119,16 @@ The guided optimization. It also runs in the web app, and the progress is shared
 1. Call `guided_start`. It continues an unfinished run.
 2. Follow the `next` instruction in each result. Call `guided_continue` for the automatic steps, and tell the user while they run.
 3. **Questions:** the result lists the next few questions (`questions`). Ask them together, then save each answer with `guided_answer`, using its key.
-   - **Multiple choice:** if you have a multiple-choice question tool (in Claude Code, AskUserQuestion), use it. Ask one question per item with a short header. Offer up to two of its `examples` as options labelled "Use: <example>" and described "Only if it's true". The user types their real answer as "Other".
-   - **Plain text:** ask questions without examples (dates, locations) in plain text, numbered.
-   - **Examples are AI-made, not facts.** Say so once, and never pick one for the user.
+   - **All of them go in one multiple-choice dialog,** one question per item with a short header. Follow the options the tool result's `next` describes for each kind:
+     - numbers and details: up to two `examples` as "Use: <example>", described "Only if it's true";
+     - locations: the given choices;
+     - dates: "I'm still in this role" and "I don't remember the months".
+
+     The user types their real answer as "Other". Don't fall back to plain text because a round mixes kinds.
+   - **Examples for numbers and details are AI-made, not facts.** Say so once, and never pick one for the user.
    - **Every question needs an answer; there is no skip.** If the user doesn't know, help them find it: ask what they remember, or where they could look it up (an old review, a project report, a colleague). Never fill in an answer for them. `guided_back` undoes the last answer.
    - There can be dozens of questions. Every round or two, say how many are left (`remainingQuestions`) and that they can stop and continue later, here or in the web app.
-4. **Review findings:** show each one with its options and let the user decide (`guided_review_answer`).
+4. **Review findings:** ask each one in the dialog: the finding's options, plus "Keep as is". The user types their own wording as "Other". Then save the decision with `guided_review_answer`.
 5. At the end, share the improvements summary, call `guided_finish`, give the app link, and update `ApplyAssists.md`.
 6. **Check the dates.** In `get_profile`, look for experience, volunteer and education entries whose `duration` isn't "Mon YYYY - Mon YYYY" or "Mon YYYY - Present". For example, years only ("2020 - 2021, 6 months"), or nothing at all. The web app shows those without dates. Ask the user for the real months, one entry at a time, and save each with `set_dates`. If they're unsure, help them work it out (an old contract, a payslip, their LinkedIn); never guess.
 
