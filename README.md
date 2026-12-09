@@ -49,7 +49,7 @@ Instead of signing in, you can use a personal access token (Account → Connecte
 
 In the agent panel, open **MCP Servers → Manage MCP Servers → View raw config** and add one of these entries under `mcpServers`.
 
-Hosted. Antigravity runs the OAuth sign-in itself, because ApplyAssists supports dynamic client registration:
+Hosted (recommended). Antigravity runs the OAuth sign-in itself, because ApplyAssists supports dynamic client registration. When Antigravity asks, click **Authenticate**, approve the connection in your browser, and paste the code it shows back into Antigravity. Use the URL exactly as below (no trailing slash):
 
 ```json
 {
@@ -62,7 +62,7 @@ Hosted. Antigravity runs the OAuth sign-in itself, because ApplyAssists supports
 }
 ```
 
-Hosted with a personal access token, if you'd rather skip OAuth:
+Hosted with a personal access token, only if you can't sign in through a browser:
 
 ```json
 {
