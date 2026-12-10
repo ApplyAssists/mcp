@@ -17,7 +17,7 @@ export const askUser = defineTool({
         details: z.string().optional().describe("One line of context shown under the question"),
     },
     handler: async (_client, { question, options, details }, ctx) => {
-        if (!ctx.ask) return { formsUnavailable: true, next: "Ask the user with your own question tool, or in plain text." };
+        if (!ctx.ask) return { formsUnavailable: true, next: "This client can't show forms. Ask the same question with your own multiple-choice question tool (e.g. AskUserQuestion), with these options; use plain text only if you have no such tool." };
         const answers = await ctx.ask(question, [{ key: "answer", title: question, description: details, choices: options.map((o) => ({ value: o, label: o })) }]);
         if (!answers) return { closed: true, next: "The user closed the form without answering. Don't assume an answer." };
         return { answer: answers.answer, chosenOption: options.includes(answers.answer) };

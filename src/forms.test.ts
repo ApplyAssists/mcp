@@ -2,20 +2,21 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
-import { ElicitRequestSchema } from "@modelcontextprotocol/sdk/types.js";
+import { ElicitRequestSchema, ToolListChangedNotificationSchema } from "@modelcontextprotocol/sdk/types.js";
 import { OTHER, formSchema, readAnswers } from "./elicit.js";
 import { findForbiddenKeywords } from "./schema.js";
-import { ApiClient, createApplyAssistsMcpServer } from "./server.js";
+import { ApiClient, INSTANT_CLOSE_MS, createApplyAssistsMcpServer } from "./server.js";
 import { fillFields } from "./tools/guided.js";
 
 /** A client that can show forms; `answer` plays the user. */
-async function formClient(answer: (params: { message: string; requestedSchema: { properties: Record<string, unknown> } }) => object | null) {
+async function formClient(answer: (params: { message: string; requestedSchema: { properties: Record<string, unknown> } }) => object | null, closeAfterMs = 0) {
     const server = createApplyAssistsMcpServer({ client: new ApiClient({ baseUrl: "http://localhost", token: "t" }) });
     const [a, b] = InMemoryTransport.createLinkedPair();
     await server.connect(a);
     const client = new Client({ name: "t", version: "0" }, { capabilities: { elicitation: { form: {} } } });
     client.setRequestHandler(ElicitRequestSchema, async (req) => {
         const content = answer(req.params as never);
+        if (!content) await new Promise((r) => setTimeout(r, closeAfterMs));
         return content ? { action: "accept", content: content as Record<string, string> } : { action: "cancel" };
     });
     await client.connect(b);
@@ -42,9 +43,23 @@ test("ask_user returns the chosen option, or the user's own answer", async () =>
     const r2 = await typed.callTool({ name: "ask_user", arguments: { question: "Optimize now?", options: ["Yes", "No"] } });
     assert.deepEqual(JSON.parse((r2.content as { text: string }[])[0].text), { answer: "Tomorrow morning", chosenOption: false });
 
-    const closed = await formClient(() => null);
+    const closed = await formClient(() => null, INSTANT_CLOSE_MS + 50);
     const r3 = await closed.callTool({ name: "ask_user", arguments: { question: "Optimize now?", options: ["Yes", "No"] } });
     assert.equal(JSON.parse((r3.content as { text: string }[])[0].text).closed, true);
+});
+
+test("a client that closes forms before anyone could see them gets the chat-dialog fallback", async () => {
+    let listChanged = false;
+    const client = await formClient(() => null);
+    client.setNotificationHandler(ToolListChangedNotificationSchema, async () => void (listChanged = true));
+    const r = await client.callTool({ name: "ask_user", arguments: { question: "Optimize now?", options: ["Yes", "No"] } });
+    const out = JSON.parse((r.content as { text: string }[])[0].text);
+    assert.equal(out.formsUnavailable, true);
+    assert.match(out.next, /multiple-choice/);
+    const { tools } = await client.listTools();
+    assert.ok(!tools.some((t) => t.name === "ask_user" || t.name === "guided_ask"));
+    assert.ok(listChanged);
+    await client.close();
 });
 
 test("a round of guided questions becomes one form with the chat dialog's options", () => {

@@ -64,19 +64,40 @@ export type CreateServerOptions = {
     extraTools?: ToolDef[];
 };
 
+/** A form closed this soon after it was sent was never shown to anyone. */
+export const INSTANT_CLOSE_MS = 500;
+class FormsNotShown extends Error {}
+
 export function createApplyAssistsMcpServer({ client, scopes, extraTools = [] }: CreateServerOptions): McpServer {
     const server = new McpServer({ name: "ApplyAssists", title: "ApplyAssists", version: VERSION }, { instructions: SERVER_INSTRUCTIONS });
     const allowed = (needed: Scope[]) => !scopes || needed.every((s) => scopes.includes(s));
 
     // Forms need a client that declared elicitation (form mode). The hosted stateless server never sees the
     // client's capabilities, so it always falls back.
+    // Some clients declare forms but never show them: Claude Code in print mode (the VS Code extension, the SDK)
+    // answers every form with "cancel" within milliseconds. No person closes a form that fast, so the first
+    // such answer turns forms off for this session and the call is retried with the fallback.
+    let formsWork = true;
     const canAsk = () => {
         const elicitation = server.server.getClientCapabilities()?.elicitation as { form?: object; url?: object } | undefined;
-        return Boolean(elicitation && (elicitation.form || !elicitation.url));
+        return formsWork && Boolean(elicitation && (elicitation.form || !elicitation.url));
     };
     const ask: Ask = async (message, fields) => {
+        const started = Date.now();
         const result = await server.server.elicitInput({ mode: "form", message, requestedSchema: formSchema(fields) });
-        return result.action === "accept" ? readAnswers(fields, result.content as Record<string, unknown> | undefined) : null;
+        if (result.action === "accept") return readAnswers(fields, result.content as Record<string, unknown> | undefined);
+        if (Date.now() - started < INSTANT_CLOSE_MS) throw new FormsNotShown();
+        return null;
+    };
+    const runTool = async (tool: ToolDef, input: unknown) => {
+        try {
+            return await tool.handler(client, input as never, { ask: canAsk() ? ask : null });
+        } catch (e) {
+            if (!(e instanceof FormsNotShown)) throw e;
+            formsWork = false;
+            server.sendToolListChanged();
+            return tool.handler(client, input as never, { ask: null });
+        }
     };
 
     const byName = new Map([...ALL_TOOLS, ...extraTools].map((tool) => [tool.name, tool]));
@@ -92,7 +113,7 @@ export function createApplyAssistsMcpServer({ client, scopes, extraTools = [] }:
             },
             async (input: unknown) => {
                 try {
-                    const result = await tool.handler(client, input as never, { ask: canAsk() ? ask : null });
+                    const result = await runTool(tool, input);
                     return { content: [{ type: "text" as const, text: typeof result === "string" ? result : JSON.stringify(result, null, 2) }] };
                 } catch (e) {
                     // Tool errors go back to the model as text so it can explain or retry, instead of failing the call.

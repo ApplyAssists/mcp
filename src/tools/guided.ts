@@ -272,7 +272,7 @@ export const guidedAsk = defineTool({
     inputSchema: {},
     handler: async (client, _input, ctx: ToolContext) => {
         let flow = await flowCall(client, "GET");
-        if (!ctx.ask) return describe(client, flow);
+        if (!ctx.ask) return { formsUnavailable: true, ...describe(client, flow) };
 
         if (flow.stage === "fill") {
             const open = (flow.fill?.steps ?? []).filter((s): s is Question => s.type === "question");

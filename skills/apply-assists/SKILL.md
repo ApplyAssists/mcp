@@ -16,6 +16,7 @@ Work one step at a time. At each step, say in a sentence what it does and what y
 - **Ask in a form or a multiple-choice dialog, not in plain text.**
   - If the ApplyAssists `ask_user` tool is listed, use it for every decision. It shows the user a form in their AI tool, with 2-4 options and their own answer.
   - Otherwise use your own multiple-choice question tool (in Claude Code, AskUserQuestion), with 2-4 clear options. The user can always type their own answer as "Other".
+  - If `ask_user` or `guided_ask` returns `formsUnavailable`, this AI tool can't show forms (the forms tools then disappear). Ask that same question, and every later one, with your own multiple-choice question tool. Never fall back to plain text when you have one.
 
   This includes:
   - creating the workspace;
