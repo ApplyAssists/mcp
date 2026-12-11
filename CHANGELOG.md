@@ -2,6 +2,13 @@
 
 The package follows [Semantic Versioning](https://semver.org). A new major version means a tool was removed or renamed, or a tool's input changed in a way that breaks existing calls. Adding a tool, or an optional input, is a minor version.
 
+## 0.2.0
+
+- `recommend_jobs` returns the recommended titles with match rate and reasoning, instead of only a count.
+- New `get_recommended_jobs` reads the saved recommendations. `get_profile` no longer includes them, nor the guided-optimization history or the intake review, so it's much smaller.
+- `check_job_fit` no longer repeats the raw AI text. `get_application` leaves out internal ids and layout settings.
+- `create_application` and `update_application` return the match rate as a plain value; `update_application` now waits for it when the job description changes.
+
 ## 0.1.0
 
 First release.

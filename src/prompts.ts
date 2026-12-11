@@ -40,7 +40,7 @@ export const PROMPTS: PromptDef[] = [
         scopes: ["profile:read"],
         text: () => `Help me get started with ApplyAssists.
 
-1. Call get_me and get_profile to see what my account has.
+1. Call get_me to see whether I have a profile (hasProfile).
 2. Tell me in two or three sentences where I stand: whether I have a profile, whether it has been optimized (guided_status), and how many job applications I have (list_applications, if available).
 3. Recommend the one next step from: import my CV (if there's no profile), run the guided optimization (if it isn't done), tailor my CV for a job (if the profile is ready), and say what you need from me for it.`,
     },

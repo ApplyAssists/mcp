@@ -3,12 +3,13 @@ import type { ApiClient } from "../client.js";
 import { defineTool } from "./types.js";
 
 type InfoRow = { category: string; info: string };
-type Profile = Record<string, unknown> & { info?: InfoRow[] };
+type SavedJob = { title: string; matchRate: number; reasoning: string };
+type Profile = Record<string, unknown> & { info?: InfoRow[]; userRecommendedJobs?: SavedJob[] };
 
 // Internal bookkeeping the model doesn't need (pre-optimization copies, guided-wizard state, foreign keys).
-const NOISE = new Set(["original", "placeholderOptions", "userProfileId", "otherSectionId", "guidedWizardStep", "intakeSteps", "guidedOptimization", "guidedFlowStatus", "userId", "createdAt", "updatedAt"]);
+const NOISE = new Set(["original", "placeholderOptions", "userProfileId", "otherSectionId", "guidedWizardStep", "intakeSteps", "guidedOptimization", "guidedFlowStatus", "userId", "createdAt", "updatedAt", "guidedFlowState", "resumeReview", "sectionVisibility", "jobApplicationId"]);
 
-function compact(value: unknown): unknown {
+export function compact(value: unknown): unknown {
     if (Array.isArray(value)) return value.map(compact);
     if (!value || typeof value !== "object") return value;
     return Object.fromEntries(
@@ -21,6 +22,9 @@ function compact(value: unknown): unknown {
 async function fetchProfile(client: ApiClient) {
     return client.request<Profile>("GET", "/users/profile");
 }
+
+// Already sorted by matchRate desc by GET /users/profile.
+const savedJobs = (profile: Profile) => (profile.userRecommendedJobs ?? []).map(({ title, matchRate, reasoning }) => ({ title, matchRate, reasoning }));
 
 const infoValue = (profile: Profile, category: string) => profile.info?.find((i) => i.category === category)?.info;
 
@@ -42,14 +46,14 @@ export const getProfile = defineTool({
     title: "Read resume profile",
     description:
         "Returns the user's master resume profile: header (name, position, contacts), about/skills/languages, experiences, " +
-        "education, volunteer work, other sections and saved job recommendations. Item ids are needed by optimize_section_preview.",
+        "education, volunteer work and other sections. Item ids are needed by optimize_section_preview. Saved job recommendations: get_recommended_jobs.",
     scopes: ["profile:read"],
     inputSchema: {},
     readOnly: true,
     handler: async (client) => {
         const profile = await fetchProfile(client);
         return {
-            ...(compact({ ...profile, info: undefined }) as object),
+            ...(compact({ ...profile, info: undefined, userRecommendedJobs: undefined }) as object),
             about: infoValue(profile, "about") ?? null,
             skills: infoValue(profile, "skills") ?? null,
             languages: infoValue(profile, "languages") ?? null,
@@ -185,8 +189,21 @@ export const recommendJobs = defineTool({
     inputSchema: {},
     handler: async (client) => {
         const { jobId } = await client.request<{ jobId: string }>("POST", "/users/recommended-jobs/trigger");
-        return { ...(await client.waitForJob(jobId)), appUrl: client.link("/recommended-jobs") };
+        const outcome = await client.waitForJob(jobId);
+        const appUrl = client.link("/recommended-jobs");
+        if (outcome.status !== "SUCCESS") return { ...outcome, appUrl };
+        return { status: outcome.status, jobs: savedJobs(await fetchProfile(client)), appUrl };
     },
+});
+
+export const getRecommendedJobs = defineTool({
+    name: "get_recommended_jobs",
+    title: "Saved job recommendations",
+    description: "Returns the job titles saved by the last recommend_jobs run (best match first), with match rate and reasoning. Runs no AI.",
+    scopes: ["profile:read"],
+    inputSchema: {},
+    readOnly: true,
+    handler: async (client) => ({ jobs: savedJobs(await fetchProfile(client)), appUrl: client.link("/recommended-jobs") }),
 });
 
 export const checkJobFit = defineTool({
@@ -198,7 +215,11 @@ export const checkJobFit = defineTool({
     readOnly: true,
     handler: async (client, { jobTitle }) => {
         const { jobId } = await client.request<{ jobId: string }>("POST", "/users/job-fit/trigger", { jobTitle });
-        return client.waitForJob(jobId);
+        const outcome = await client.waitForJob(jobId);
+        if (outcome.status !== "SUCCESS" || !outcome.result || typeof outcome.result !== "object") return outcome;
+        // raw is the unparsed AI text that `parsed` already holds.
+        const { raw: _raw, ...result } = outcome.result as Record<string, unknown>;
+        return { status: outcome.status, result };
     },
 });
 

@@ -1,7 +1,7 @@
 {
   "name": "applyassists",
   "displayName": "ApplyAssists",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Step-by-step job search with your ApplyAssists account: import your CV, optimize your profile, then tailor CVs, cover letters and PDFs per job.",
   "author": { "name": "ApplyAssists", "url": "https://app.applyassists.com" },
   "homepage": "https://app.applyassists.com",

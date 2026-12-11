@@ -105,7 +105,7 @@ Profile: not imported | imported <date> | optimized <date>
 
 ApplyAssists stays the source of truth. If the table and the app disagree, trust the app (`list_applications`, `get_profile`) and fix the table.
 
-Then work out where the user stands. Call `get_profile`, `guided_status` and `list_applications`, update `ApplyAssists.md`, and continue with the first step that isn't done.
+Then work out where the user stands. Call `get_me` (it says whether a profile exists), `guided_status` and `list_applications`, update `ApplyAssists.md`, and continue with the first step that isn't done.
 
 ## Step 2: Import the CV
 

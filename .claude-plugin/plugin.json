@@ -1,6 +1,6 @@
 {
   "name": "applyassists",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Step-by-step job search with your ApplyAssists account: CV import, profile optimization, tailored CVs, cover letters and PDFs.",
   "author": { "name": "ApplyAssists" },
   "homepage": "https://app.applyassists.com",
@@ -8,6 +8,6 @@
   "license": "MIT",
   "keywords": ["job-search", "resume", "cv", "cover-letter", "mcp"],
   "mcpServers": {
-    "ApplyAssists": { "command": "npx", "args": ["-y", "@applyassists/mcp@0.1.0"] }
+    "ApplyAssists": { "command": "npx", "args": ["-y", "@applyassists/mcp@0.2.0"] }
   }
 }

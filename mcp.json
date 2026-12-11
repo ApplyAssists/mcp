@@ -1,6 +1,6 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
   "mcpServers": {
-    "ApplyAssists": { "type": "stdio", "command": "npx", "args": ["-y", "@applyassists/mcp@0.1.0"] }
+    "ApplyAssists": { "type": "stdio", "command": "npx", "args": ["-y", "@applyassists/mcp@0.2.0"] }
   }
 }

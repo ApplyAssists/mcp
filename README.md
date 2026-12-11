@@ -197,7 +197,8 @@ A tool only shows up when your token has every scope it needs. Tools that change
 | `optimize_section_preview` / `commit_section` | Gets an AI rewrite of one section, then saves the version you approve. |
 | `set_dates` | Sets the start and end dates of one experience, volunteer or education entry. |
 | `set_cv_template` | Picks the CV layout and content preset. |
-| `recommend_jobs`, `check_job_fit` | Suggests job titles that fit the profile, or rates the fit for a given title. |
+| `recommend_jobs`, `check_job_fit` | Suggests job titles that fit the profile (returns them with match rate and reasoning), or rates the fit for a given title. |
+| `get_recommended_jobs` | Reads the saved job recommendations without running the AI again. |
 | `rephrase` | Rewrites a piece of text in a tone you pick. Nothing is saved. |
 
 **Guided optimization**

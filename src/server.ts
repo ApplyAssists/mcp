@@ -28,6 +28,7 @@ export const ALL_TOOLS: ToolDef[] = [
     profile.commitSection,
     profile.setDates,
     profile.recommendJobs,
+    profile.getRecommendedJobs,
     profile.checkJobFit,
     profile.rephrase,
     applications.listApplications,

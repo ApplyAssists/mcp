@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { ApiClient } from "../client.js";
+import { compact } from "./profile.js";
 import { defineTool } from "./types.js";
 
 export const APPLICATION_STATUSES = [
@@ -22,6 +23,12 @@ type Application = {
 };
 
 const appLink = (client: ApiClient, id: string) => client.link(`/application/${id}`);
+/** A finished match-rate job as a flat value; a still-running one keeps its jobId and next hint. */
+async function matchRateOf(client: ApiClient, jobId: string) {
+    const outcome = await client.waitForJob(jobId, { timeoutMs: 15_000 });
+    return outcome.status === "SUCCESS" ? { matchRate: (outcome.result as { matchRate?: string } | null)?.matchRate ?? null } : { matchRate: outcome };
+}
+
 const applicationId = z.string().min(1).describe("Application id from list_applications or create_application");
 
 async function fetchApplication(client: ApiClient, id: string) {
@@ -70,7 +77,7 @@ export const getApplication = defineTool({
     scopes: ["applications:read"],
     inputSchema: { applicationId },
     readOnly: true,
-    handler: async (client, { applicationId: id }) => ({ ...(await fetchApplication(client, id)), appUrl: appLink(client, id) }),
+    handler: async (client, { applicationId: id }) => ({ ...(compact(await fetchApplication(client, id)) as object), appUrl: appLink(client, id) }),
 });
 
 export const createApplication = defineTool({
@@ -92,8 +99,7 @@ export const createApplication = defineTool({
         });
         const id = created.jobApplicationId;
         if (link) await client.request("PATCH", `/users/job-application/${id}/link`, { applicationLink: link });
-        const matchRate = await client.waitForJob(created.jobId, { timeoutMs: 15_000 });
-        return { applicationId: id, matchRate, appUrl: appLink(client, id) };
+        return { applicationId: id, ...(await matchRateOf(client, created.jobId)), appUrl: appLink(client, id) };
     },
 });
 
@@ -134,7 +140,7 @@ export const updateApplication = defineTool({
             changed.push("status");
         }
         if (!changed.length) throw new Error("Nothing to update: pass at least one field.");
-        return { changed, matchRateJobId: matchRateJob, appUrl: appLink(client, id) };
+        return { changed, ...(matchRateJob ? await matchRateOf(client, matchRateJob) : {}), appUrl: appLink(client, id) };
     },
 });
 
